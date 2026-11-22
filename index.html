@@ -1080,7 +1080,87 @@ function openSheet(html, onReady, className = "") {
   $("#close").focus();
   if (onReady) onReady();
 }
-function closeSheet() { $("#layer").innerHTML = ""; if (lastFocus && lastFocus.focus && !lastFocus.closest("[hidden]")) lastFocus.focus({ preventScroll: true }); }
+function closeSheet() {
+  $("#layer").innerHTML = "";
+  museumPhotoUrls.forEach((url) => URL.revokeObjectURL(url));
+  museumPhotoUrls.clear();
+  if (lastFocus && lastFocus.focus && !lastFocus.closest("[hidden]")) lastFocus.focus({ preventScroll: true });
+}
+const MUSEUM_PHOTO_DB = "pearl-buck-museum-photos-v1";
+let museumPhotoDbPromise = null;
+const museumPhotoUrls = new Map();
+function openMuseumPhotoDb() {
+  if (museumPhotoDbPromise) return museumPhotoDbPromise;
+  if (!("indexedDB" in window)) return Promise.reject(new Error("이 브라우저는 사진 저장을 지원하지 않습니다."));
+  museumPhotoDbPromise = new Promise((resolve, reject) => {
+    const request = indexedDB.open(MUSEUM_PHOTO_DB, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains("photos")) request.result.createObjectStore("photos", { keyPath: "id" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("사진 저장소를 열지 못했습니다."));
+  }).catch((error) => { museumPhotoDbPromise = null; throw error; });
+  return museumPhotoDbPromise;
+}
+function getMuseumPhoto(id) {
+  return openMuseumPhotoDb().then((db) => new Promise((resolve, reject) => {
+    const tx = db.transaction("photos", "readonly");
+    const request = tx.objectStore("photos").get(id);
+    let result = null;
+    request.onsuccess = () => { result = request.result || null; };
+    tx.oncomplete = () => resolve(result);
+    tx.onerror = () => reject(tx.error || new Error("사진을 읽지 못했습니다."));
+    tx.onabort = () => reject(tx.error || new Error("사진 읽기가 취소됐습니다."));
+  }));
+}
+function putMuseumPhoto(record) {
+  return openMuseumPhotoDb().then((db) => new Promise((resolve, reject) => {
+    const tx = db.transaction("photos", "readwrite");
+    tx.objectStore("photos").put(record);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error || new Error("사진을 저장하지 못했습니다."));
+    tx.onabort = () => reject(tx.error || new Error("사진 저장이 취소됐습니다."));
+  }));
+}
+function deleteMuseumPhoto(id) {
+  return openMuseumPhotoDb().then((db) => new Promise((resolve, reject) => {
+    const tx = db.transaction("photos", "readwrite");
+    tx.objectStore("photos").delete(id);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error || new Error("사진을 삭제하지 못했습니다."));
+    tx.onabort = () => reject(tx.error || new Error("사진 삭제가 취소됐습니다."));
+  }));
+}
+function setMuseumPhotoView(id, record) {
+  const card = document.querySelector(`[data-photo-card="${id}"]`);
+  if (!card) return;
+  const image = card.querySelector("[data-photo-image]");
+  const placeholder = card.querySelector("[data-photo-placeholder]");
+  const label = card.querySelector("[data-photo-label]");
+  const remove = card.querySelector("[data-photo-remove]");
+  const oldUrl = museumPhotoUrls.get(id);
+  if (oldUrl) URL.revokeObjectURL(oldUrl);
+  museumPhotoUrls.delete(id);
+  if (!record) {
+    image.removeAttribute("src");
+    image.hidden = true;
+    placeholder.hidden = false;
+    label.textContent = "사진 올리기";
+    remove.hidden = true;
+    return;
+  }
+  const url = URL.createObjectURL(record.blob);
+  museumPhotoUrls.set(id, url);
+  image.src = url;
+  image.hidden = false;
+  placeholder.hidden = true;
+  label.textContent = "사진 바꾸기";
+  remove.hidden = false;
+}
+function museumPhotoStatus(message) {
+  const status = document.getElementById("museumPhotoStatus");
+  if (status) status.textContent = message;
+}
 function openMission() {
   openSheet(`<h3>기념관 탐험 카드</h3><p>전시실과 바깥 공간을 직접 둘러보며 아래 세 가지를 찾아 체크해 보세요.</p>
     <div class="mission-checklist">
@@ -1108,11 +1188,12 @@ function openMuseum() {
       <p>부천시는 옛 소사희망원 자리에서 2006년 부천펄벅기념관을 개관했습니다. 현재 기념관은 국제교류, 펄 벅 연구와 기념사업을 이어가고 있습니다.</p>
       <p><a href="https://www.bcmuseum.or.kr/ko/pages/intro?tab=tab3" target="_blank" rel="noopener noreferrer">출처: 부천시박물관 공식 소개 ↗</a></p>
     </div>
-    <div class="museum-gallery" aria-label="실제 기념관 전시 사진 자리">
-      <figure><div class="museum-photo" role="img" aria-label="소사희망원 관련 실제 전시 사진 준비 중"><span>실제 전시 사진 준비 중</span></div><figcaption>소사희망원 관련 전시</figcaption></figure>
-      <figure><div class="museum-photo" role="img" aria-label="펄 벅의 활동 관련 실제 전시 사진 준비 중"><span>실제 전시 사진 준비 중</span></div><figcaption>펄 벅의 삶과 활동</figcaption></figure>
-      <figure><div class="museum-photo" role="img" aria-label="기념관 소장품 실제 사진 준비 중"><span>실제 전시 사진 준비 중</span></div><figcaption>기념관 전시품</figcaption></figure>
-      <figure><div class="museum-photo" role="img" aria-label="기념관 실제 전시 공간 사진 준비 중"><span>실제 전시 사진 준비 중</span></div><figcaption>기념관 전시 공간</figcaption></figure>
+    <p class="museum-photo-status" id="museumPhotoStatus" role="status" aria-live="polite">방문 사진은 이 브라우저에만 저장되며 다른 사람과 공유되지 않습니다. JPEG, PNG, WebP · 사진당 5MB 이하</p>
+    <div class="museum-gallery" aria-label="방문자가 직접 올리는 기념관 사진">
+      <figure data-photo-card="sosa"><div class="museum-photo"><span data-photo-placeholder>방문 사진을 올려 보세요</span><img data-photo-image alt="소사희망원 관련 전시 사진" hidden></div><figcaption>소사희망원 관련 전시</figcaption><div class="museum-photo-actions"><label class="museum-photo-upload"><span data-photo-label>사진 올리기</span><input type="file" data-photo-input="sosa" accept="image/jpeg,image/png,image/webp" aria-label="소사희망원 관련 전시 사진 올리기"></label><button type="button" class="pbtn ghost museum-photo-remove" data-photo-remove="sosa" hidden>사진 지우기</button></div></figure>
+      <figure data-photo-card="life"><div class="museum-photo"><span data-photo-placeholder>방문 사진을 올려 보세요</span><img data-photo-image alt="펄 벅의 활동 관련 전시 사진" hidden></div><figcaption>펄 벅의 삶과 활동</figcaption><div class="museum-photo-actions"><label class="museum-photo-upload"><span data-photo-label>사진 올리기</span><input type="file" data-photo-input="life" accept="image/jpeg,image/png,image/webp" aria-label="펄 벅의 활동 관련 전시 사진 올리기"></label><button type="button" class="pbtn ghost museum-photo-remove" data-photo-remove="life" hidden>사진 지우기</button></div></figure>
+      <figure data-photo-card="items"><div class="museum-photo"><span data-photo-placeholder>방문 사진을 올려 보세요</span><img data-photo-image alt="기념관 소장품 전시 사진" hidden></div><figcaption>기념관 전시품</figcaption><div class="museum-photo-actions"><label class="museum-photo-upload"><span data-photo-label>사진 올리기</span><input type="file" data-photo-input="items" accept="image/jpeg,image/png,image/webp" aria-label="기념관 소장품 전시 사진 올리기"></label><button type="button" class="pbtn ghost museum-photo-remove" data-photo-remove="items" hidden>사진 지우기</button></div></figure>
+      <figure data-photo-card="space"><div class="museum-photo"><span data-photo-placeholder>방문 사진을 올려 보세요</span><img data-photo-image alt="기념관 전시 공간 사진" hidden></div><figcaption>기념관 전시 공간</figcaption><div class="museum-photo-actions"><label class="museum-photo-upload"><span data-photo-label>사진 올리기</span><input type="file" data-photo-input="space" accept="image/jpeg,image/png,image/webp" aria-label="기념관 전시 공간 사진 올리기"></label><button type="button" class="pbtn ghost museum-photo-remove" data-photo-remove="space" hidden>사진 지우기</button></div></figure>
     </div>
     <div class="museum-history"><b>주변 산책길</b>
       <p>부천시 공식 안내는 소사내음길을 1899년 경인철도 개통과 소사역(현재 부천역) 설치를 배경으로 형성된 원도심의 근현대 역사·문화, 성주산 생태길, 오래된 마을의 흔적을 만나는 코스로 소개합니다. 코스에는 펄벅기념관과 펄벅무지개길도 포함됩니다. 부천시 여행자 안내는 공원시설과 시장·상점가가 코스 주변에 있다고 안내합니다.</p>
@@ -1129,10 +1210,51 @@ function openMuseum() {
     </div>
     <div class="museum-history"><b>방문 안내</b><p>관람 시간·휴관일·오시는 길은 변경될 수 있으니 부천시박물관 공식 홈페이지에서 최신 안내를 확인해 주세요.</p></div>
     <div class="row"><a class="pbtn museum-link" href="https://www.bcmuseum.or.kr/ko" target="_blank" rel="noopener noreferrer">부천시박물관 홈페이지 열기 ↗</a><button type="button" class="pbtn ghost" id="museumBack">게임으로 돌아가기</button></div>`,
-  () => { $("#museumBack").onclick = closeSheet; }, "museum-sheet");
+  () => {
+    $("#museumBack").onclick = closeSheet;
+    const inputs = [...document.querySelectorAll("[data-photo-input]")];
+    Promise.all(inputs.map(async (input) => setMuseumPhotoView(input.dataset.photoInput, await getMuseumPhoto(input.dataset.photoInput))))
+      .catch((error) => { console.error("기념관 사진을 불러오지 못했습니다.", error); museumPhotoStatus("저장된 사진을 불러오지 못했습니다. 브라우저 저장소를 확인해 주세요."); });
+    inputs.forEach((input) => input.addEventListener("change", async () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type.toLowerCase())) {
+        museumPhotoStatus("JPEG, PNG, WebP 형식의 사진만 올릴 수 있어요.");
+        input.value = "";
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        museumPhotoStatus("사진은 한 장당 5MB 이하로 올려 주세요.");
+        input.value = "";
+        return;
+      }
+      try {
+        const id = input.dataset.photoInput;
+        await putMuseumPhoto({ id, blob: file, name: file.name, type: file.type });
+        setMuseumPhotoView(id, await getMuseumPhoto(id));
+        museumPhotoStatus("사진을 이 브라우저에 저장했어요. 다른 사람에게 공개되지는 않습니다.");
+      } catch (error) {
+        console.error("기념관 사진을 저장하지 못했습니다.", error);
+        museumPhotoStatus("사진 저장에 실패했어요. 브라우저 저장 공간을 확인해 주세요.");
+      } finally {
+        input.value = "";
+      }
+    }));
+    document.querySelectorAll("[data-photo-remove]").forEach((button) => button.addEventListener("click", async () => {
+      const id = button.dataset.photoRemove;
+      try {
+        await deleteMuseumPhoto(id);
+        setMuseumPhotoView(id, null);
+        museumPhotoStatus("사진을 이 브라우저에서 삭제했어요.");
+      } catch (error) {
+        console.error("기념관 사진을 삭제하지 못했습니다.", error);
+        museumPhotoStatus("사진을 삭제하지 못했습니다. 다시 시도해 주세요.");
+      }
+    }));
+  }, "museum-sheet");
 }
 function openAdult() {
-  openSheet(`<h3>게임 안내</h3><ul><li>펄 벅의 이야기를 읽고 제한 시간 없이 원하는 선택지를 골라요.</li><li>스테이지를 마치면 게임 코인을 얻어요.</li><li>희망상점에서 코인으로 가상 지원 활동과 나라를 선택해요.</li><li>게임 속 활동은 가상 체험이며 실제 기부나 지원은 이루어지지 않아요.</li></ul>
+  openSheet(`<h3>게임 안내</h3><ul><li>펄 벅의 이야기를 읽고, 선택 화면에서 7초 안에 원하는 선택지를 골라요. 시간이 끝나면 A가 자동으로 선택돼요.</li><li>스테이지를 마치면 게임 코인을 얻어요.</li><li>희망상점에서 코인으로 가상 지원 활동과 나라를 선택해요.</li><li>게임 속 활동은 가상 체험이며 실제 기부나 지원은 이루어지지 않아요.</li></ul>
   <h3>이야기 자료</h3><ul><li><a href="https://www.bcmuseum.or.kr/ko/pages/intro?tab=tab3" target="_blank" rel="noopener noreferrer">부천시박물관, 펄벅기념관 공식 소개</a> — 펄벅재단 한국지부, 소사희망원과 기념관 연혁</li><li>펄 벅, 『나의 여러 세계』 — 어린 시절에 관한 인용</li></ul>
   <p>스테이지의 질문과 선택 상황은 게임 체험을 위한 창작 요소이며, 펄 벅의 실제 발언이나 역사적 사건을 재현한 것이 아닙니다.</p>
   <p>펄 벅과 부천의 이야기가 궁금하다면 기념관 소개 화면을 확인해 보세요.</p><button class="pbtn" id="guideMuseum" type="button">🏛️ 펄벅기념관 둘러보기</button>
@@ -1243,8 +1365,14 @@ render();
 #layer .museum-sheet{max-width:min(920px,96vw);width:100%;max-height:90vh}
 #layer .museum-sheet .museum-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #layer .museum-sheet figure{margin:0;min-width:0}
-#layer .museum-sheet .museum-photo{aspect-ratio:16/9;display:grid;place-items:center;text-align:center;border:3px dashed #8a88c0;background:repeating-linear-gradient(135deg,#25254b 0 8px,#1b1b38 8px 16px);color:#e4e2ff}
+#layer .museum-sheet .museum-photo{position:relative;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;text-align:center;border:3px dashed #8a88c0;background:repeating-linear-gradient(135deg,#25254b 0 8px,#1b1b38 8px 16px);color:#e4e2ff}
 #layer .museum-sheet .museum-photo span{border:2px solid #d6d3ff;background:#11112ae8;padding:6px 10px;font-size:13px}
+#layer .museum-sheet .museum-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#11112a}
+#layer .museum-sheet .museum-photo-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px}
+#layer .museum-sheet .museum-photo-upload{position:relative;display:inline-flex;align-items:center;padding:6px 10px;border:2px solid #7775a9;background:#202040;color:#fff;cursor:pointer;font-size:12px}
+#layer .museum-sheet .museum-photo-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#layer .museum-sheet .museum-photo-remove{padding:5px 9px;font-size:12px}
+#layer .museum-sheet .museum-photo-status{font-size:12px;color:var(--soft)}
 #layer .museum-sheet figcaption{font-size:13px;color:var(--soft);padding-top:5px}
 #layer .museum-sheet .museum-history{border:2px solid #7775a9;background:#17172f;padding:10px}
 #layer .museum-sheet .museum-history p{margin:5px 0 0}
@@ -1337,8 +1465,8 @@ render();
       <button class="hbtn small" type="button" id="hmMuseumBtn">🏛️ 기념관</button>
     </nav>
   </header>
-  <div class="pix hope-screen"><canvas id="hopeCanvas" width="320" height="180" role="img" aria-label="쯔꾸르풍 도트 희망상점 내부. 책장, 펄 벅, 비행기를 나타낸 공간"></canvas><span class="hope-corner">HOPE SHOP · LV 01</span><span class="hope-hint">✦ 아래에서 지원 활동을 골라 봐!</span></div>
-  <div class="pix hope-talk"><img id="hopePortrait" width="66" height="72" alt="펄 벅 도트 캐릭터"><div><strong>펄 벅 (게임용 창작 대사)</strong><p id="hmTalk">안녕! 지원 활동을 고르고, 어떤 나라를 도울지 선택해 보렴.</p></div></div>
+  <div class="pix hope-screen"><canvas id="hopeCanvas" width="320" height="180" role="img" aria-label="쯔꾸르풍 도트 희망상점 내부. 책장, 펄 벅, 비행기를 나타낸 공간"></canvas><span class="hope-corner">HOPE SHOP</span><span class="hope-hint">✦ 아래에서 지원 활동을 골라 봐!</span></div>
+  <div class="pix hope-talk"><img id="hopePortrait" width="66" height="72" alt="펄 벅 도트 캐릭터"><div><strong>펄 벅</strong><p id="hmTalk">안녕! 지원 활동을 고르고, 어떤 나라를 도울지 선택해 보렴.</p></div></div>
   <section class="pix hope-section" id="hmMarket">
     <div class="hope-section-head"><div><h2>▣ 희망상점</h2><div class="subline">① 원하는 지원 활동 고르기 → ② 코인을 사용해 지원할 나라 선택하기</div></div></div>
     <p class="hope-simulation-note" role="note">게임 속 가상 지원 체험입니다. 특정 자선단체나 실제 사업을 대신하지 않으며, 실제 기부·배송·지원은 이루어지지 않습니다. 코인과 활동 기록은 이 브라우저에 저장되며 다른 기기와 공유되지 않습니다.</p>
