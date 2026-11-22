@@ -100,6 +100,11 @@ img { image-rendering: pixelated; }
 @keyframes wave { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-6px); } }
 .lead { font-size: 17px; line-height: 1.8; }
 .q { font-size: 21px; font-weight: 700; line-height: 1.5; }
+.choice-timer { display: flex; align-items: center; gap: 10px; color: var(--yellow); font-size: 14px; font-weight: 700; }
+.choice-timer-track { height: 10px; flex: 1; overflow: hidden; border: 2px solid #4b4b8a; background: #12122a; }
+.choice-timer-fill { display: block; width: 100%; height: 100%; background: var(--yellow); transition: width .2s linear; }
+.choice-timer.expired { color: var(--red); }
+.choice-timer.expired .choice-timer-fill { background: var(--red); }
 
 .pbtn { border: 0; background: var(--yellow); color: #141420; padding: 10px 18px; font-weight: 700; font-size: 17px; box-shadow: inset -4px -4px 0 var(--yellowD), 0 0 0 3px #0b0b1c; }
 .pbtn:hover { filter: brightness(1.08); }
@@ -728,24 +733,32 @@ const speakBtn = (id) => `<button type="button" class="mini" id="${id}">${ICON_S
 // ===== 화면들 =====
 function render() {
   updateHud();
-  ({ title: screenTitle, intro: screenIntro, choice: screenChoice, reveal: screenReveal, ending: screenEnding, epilogueIntro: screenEpilogueIntro, epilogue: screenEpilogue }[st.screen] || screenTitle)();
+  ({ title: screenTitle, intro: screenIntro, choice: screenChoice, pick: () => screenPick(st.picks[st.ch] !== undefined), reveal: screenReveal, ending: screenEnding, epilogueIntro: screenEpilogueIntro, epilogue: screenEpilogue }[st.screen] || screenTitle)();
 }
 
-function previousStageButton() {
-  return st.screen === "epilogue" || st.screen === "epilogueIntro" || st.ch > 0 ? `<button type="button" class="pbtn ghost" id="prevStage">◀ 이전 스테이지</button>` : "";
+function previousPageButton() {
+  const canGoBack = (st.screen === "intro" && st.step > 0) ||
+    (st.screen === "choice" && phase === "lead") ||
+    ["pick", "reveal", "epilogueIntro", "epilogue"].includes(st.screen);
+  return canGoBack ? `<button type="button" class="pbtn ghost" id="prevPage">◀ 이전 내용</button>` : "";
 }
-function bindPreviousStage() {
-  const button = $("#prevStage");
+function bindPreviousPage() {
+  const button = $("#prevPage");
   if (!button) return;
   button.onclick = () => {
     if (typing) typing.finish();
+    stopTimer();
     stopSpeak();
-    const target = st.screen === "epilogue" || st.screen === "epilogueIntro" ? CHAPTERS.length - 1 : Math.max(0, st.ch - 1);
-    st.ch = target;
-    st.step = 0;
-    st.screen = st.picks[target] === undefined ? "intro" : "reveal";
+    if (st.screen === "intro") st.step--;
+    else if (st.screen === "choice" && phase === "lead") { st.screen = "intro"; st.step = CHAPTERS[st.ch].intro.length - 1; }
+    else if (st.screen === "pick") st.screen = "choice";
+    else if (st.screen === "reveal") st.screen = "pick";
+    else if (st.screen === "epilogueIntro") st.screen = "ending";
+    else if (st.screen === "epilogue" && Number(st.epStep) > 0) st.epStep--;
+    else if (st.screen === "epilogue") st.screen = "epilogueIntro";
+    choosing = false;
     save();
-    setView(st.picks[target] !== undefined);
+    setView(st.screen === "reveal" || st.screen === "ending" || st.screen.startsWith("epilogue"));
     actor.x = actor.tx;
     render();
   };
@@ -794,10 +807,10 @@ function screenIntro(delay = 0) {
   box.innerHTML = `
     <div class="talk">${face(c.set)}<div><p class="who">${st.ch + 1}장 · ${c.title}<br>${c.age}</p></div></div>
     <p class="say" id="say"></p>
-    <div class="row">${previousStageButton()}<span class="count">${st.step + 1} / ${c.intro.length}</span><span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="next">${last ? "갈림길로 ▶" : "다음 ▶"}</button></div>`;
+    <div class="row">${previousPageButton()}<span class="count">${st.step + 1} / ${c.intro.length}</span><span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="next">${last ? "갈림길로 ▶" : "다음 ▶"}</button></div>`;
   typeInto($("#say"), rich(c.intro[st.step]), delay);
   bindWords(box);
-  bindPreviousStage();
+  bindPreviousPage();
   $("#next").onclick = advance;
   $("#say").onclick = advance;
   $("#sp").onclick = () => speak(plain(c.intro[st.step]));
@@ -807,7 +820,7 @@ function advance() {
   if (typing) { typing.finish(); return; }
   const c = CHAPTERS[st.ch];
   if (st.screen === "intro") {
-    if (st.step < c.intro.length - 1) { st.step++; screenIntro(); }
+    if (st.step < c.intro.length - 1) { st.step++; save(); screenIntro(); }
     else { st.screen = "choice"; save(); render(); }
   }
 }
@@ -821,30 +834,70 @@ function screenChoice() {
   box.innerHTML = `
     <div class="talk">${face(c.set)}<div><p class="who">${st.ch + 1}장 · 갈림길</p><p class="count">상황을 읽고, 마음이 정해지면 선택해요.</p></div></div>
     <p class="say lead" id="say"></p>
-    <div class="row">${previousStageButton()}<span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="next">준비됐어요 ▶</button></div>`;
+    <div class="row">${previousPageButton()}<span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="next">준비됐어요 ▶</button></div>`;
   typeInto($("#say"), rich(c.lead));
   bindWords(box);
-  bindPreviousStage();
-  const go = () => { if (typing) { typing.finish(); return; } screenPick(); };
+  bindPreviousPage();
+  const go = () => { if (typing) { typing.finish(); return; } screenPick(st.picks[st.ch] !== undefined); };
   $("#next").onclick = go; $("#say").onclick = go;
   $("#sp").onclick = () => speak(plain(c.lead));
   $("#next").focus({ preventScroll: true });
 }
-function screenPick() {
+function screenPick(review = false) {
   const c = CHAPTERS[st.ch];
+  st.screen = "pick";
   phase = "pick";
+  if (!review) save();
+  stopTimer();
+  if (view.scene !== c.scene || view.pose !== c.pose) setView(false);
+  const picked = review ? st.picks[st.ch] : undefined;
   box.innerHTML = `
     <h2 class="q">${c.question}</h2>
-    <ul class="menu">${c.options.map((o, i) => `<li><button type="button" class="opt" data-i="${i}"><span class="cur">▶</span><span class="lb">${"AB"[i]}. ${plain(o.l)}</span><span class="why">${o.w}</span></button></li>`).join("")}</ul>
-    <div class="row">${previousStageButton()}<span class="count">↑↓ 또는 1, 2로 선택</span><span class="spacer"></span>${speakBtn("sp")}</div>`;
+    ${review ? `<p class="count">이미 고른 선택을 확인하고 있어요. 선택을 바꾸지는 않아요.</p>` : `<div class="choice-timer" id="choiceTimer" role="timer" aria-label="선택까지 7초"><span id="choiceTime">선택까지 7초</span><span class="choice-timer-track"><i class="choice-timer-fill" id="choiceTimeFill"></i></span></div>`}
+    <ul class="menu">${c.options.map((o, i) => `<li><button type="button" class="opt ${picked === i ? "chosen" : ""} ${picked !== undefined && picked !== i ? "lost" : ""}" data-i="${i}" ${picked !== undefined ? "disabled" : ""}><span class="cur">▶</span><span class="lb">${"AB"[i]}. ${plain(o.l)}</span><span class="why">${o.w}</span></button></li>`).join("")}</ul>
+    <div class="row">${previousPageButton()}<span class="count">${review ? "" : "↑↓ 또는 1, 2로 선택"}</span><span class="spacer"></span>${speakBtn("sp")}${review ? `<button type="button" class="pbtn" id="pickResult">결과로 돌아가기 ▶</button>` : ""}</div>`;
   const opts = [...box.querySelectorAll(".opt")];
-  opts.forEach((b) => b.addEventListener("click", () => choose(Number(b.dataset.i))));
-  bindPreviousStage();
-  opts[0].focus({ preventScroll: true });
+  if (!review) opts.forEach((b) => b.addEventListener("click", () => choose(Number(b.dataset.i))));
+  bindPreviousPage();
+  if (review) {
+    $("#pickResult").onclick = () => { st.screen = "reveal"; save(); setView(true); render(); };
+    $("#pickResult").focus({ preventScroll: true });
+  } else {
+    opts[0].focus({ preventScroll: true });
+    startChoiceTimer();
+  }
   $("#sp").onclick = () => speak(c.question + " 에이, " + plain(c.options[0].l) + ". " + c.options[0].w + " 비, " + plain(c.options[1].l) + ". " + c.options[1].w);
 }
 
-function stopTimer() { $("#screen").classList.remove("hurry"); }
+let choiceTimerId = null;
+function stopTimer() {
+  clearInterval(choiceTimerId);
+  choiceTimerId = null;
+  $("#screen").classList.remove("hurry");
+}
+function startChoiceTimer() {
+  let seconds = 7;
+  const update = () => {
+    const time = $("#choiceTime"), fill = $("#choiceTimeFill"), timer = $("#choiceTimer");
+    if (time) time.textContent = `선택까지 ${seconds}초`;
+    if (fill) fill.style.width = `${seconds / 7 * 100}%`;
+    if (timer) timer.setAttribute("aria-label", `선택까지 ${seconds}초`);
+  };
+  update();
+  choiceTimerId = setInterval(() => {
+    seconds--;
+    update();
+    if (seconds <= 3) $("#screen").classList.add("hurry");
+    if (seconds <= 0) {
+      stopTimer();
+      const time = $("#choiceTime"), timer = $("#choiceTimer");
+      if (time) time.textContent = "시간 종료 · A 선택";
+      if (timer) timer.classList.add("expired");
+      st.auto[st.ch] = true;
+      choose(0);
+    }
+  }, 1000);
+}
 
 let choosing = false;
 function choose(i) {
@@ -871,15 +924,15 @@ function screenReveal() {
   if (view.scene !== c.scene || view.pose !== c.poseAfter) setView(true);
   box.innerHTML = `
     <div class="talk">${face(c.set)}<div><p class="got" style="color:${HEARTS[o.h].color}">★ ${HEARTS[o.h].name} 진주가 자랐어요</p>
-    <p class="picked">네가 고른 길 · ${plain(o.l)}</p></div></div>
+    <p class="picked">${st.auto[st.ch] ? "시간이 끝나 선택된 길" : "네가 고른 길"} · ${plain(o.l)}</p></div></div>
     <div class="real"><span class="rl">진짜 펄벅은?</span><p class="say" id="say"></p></div>
     <p class="match">${same ? "이 선택은 기록에 남은 펄 벅의 선택과 닿는 지점이 있어요." : "펄 벅의 선택과는 다른 길이에요. 어떤 선택이든 생각을 나누는 출발점이 될 수 있어요."}</p>
     ${c.after ? `<div class="after"><span class="al">${c.afterLabel || "그 뒤에 있었던 일"}</span>${c.after.map((l) => `<p>${rich(l)}</p>`).join("")}</div>` : ""}
-    <div class="row">${previousStageButton()}<span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="next">${last ? "나의 펄벅 보기 ▶" : "다음 STAGE ▶"}</button></div>`;
+    <div class="row">${previousPageButton()}<span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="next">${last ? "나의 펄벅 보기 ▶" : "다음 STAGE ▶"}</button></div>`;
   $("#face").classList.add("bounce");
   typeInto($("#say"), rich(c.real), 500);
   bindWords(box);
-  bindPreviousStage();
+  bindPreviousPage();
   $("#sp").onclick = () => speak("진짜 펄벅은? " + plain(c.real) + " " + (c.after ? c.after.map(plain).join(" ") : ""));
   $("#next").onclick = () => {
     if (typing) { typing.finish(); return; }
@@ -951,9 +1004,9 @@ function screenEpilogueIntro() {
   view.end = false;
   box.innerHTML = `<div class="talk">${face("a")}<div><p class="who">STAGE 6 · 소사 이야기</p><p class="result">${page.title}</p></div></div>
     <p class="say" id="say"></p>
-    <div class="row">${previousStageButton()}<span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="epStart">소사 이야기 시작 ▶</button></div>`;
+    <div class="row">${previousPageButton()}<span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="epStart">소사 이야기 시작 ▶</button></div>`;
   typeInto($("#say"), page.text);
-  bindPreviousStage();
+  bindPreviousPage();
   $("#sp").onclick = () => speak(page.text);
   $("#epStart").onclick = () => {
     if (typing) { typing.finish(); return; }
@@ -968,10 +1021,10 @@ function screenEpilogue() {
   view.end = false;
   box.innerHTML = `<div class="talk">${face("a")}<div><p class="who">STAGE 6 · 소사 이야기 · ${index + 1} / ${EPILOGUE.length}</p><p class="result">${page.title}</p></div></div>
     <p class="say" id="say"></p>
-    <div class="row">${previousStageButton()}<button type="button" class="pbtn ghost" id="epMuseum">🏛️ 기념관 둘러보기</button><span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="epNext">${index === EPILOGUE.length - 1 ? "메인으로 돌아가기" : "다음 ▶"}</button></div>`;
+    <div class="row">${previousPageButton()}<button type="button" class="pbtn ghost" id="epMuseum">🏛️ 기념관 둘러보기</button><span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="epNext">${index === EPILOGUE.length - 1 ? "메인으로 돌아가기" : "다음 ▶"}</button></div>`;
   typeInto($("#say"), rich(page.text));
   bindWords(box);
-  bindPreviousStage();
+  bindPreviousPage();
   $("#sp").onclick = () => speak(page.text);
   $("#epMuseum").onclick = openMuseum;
   $("#epNext").onclick = () => {
@@ -990,7 +1043,7 @@ document.addEventListener("keydown", (e) => {
   if (target && target.closest("input, textarea, select, [contenteditable='true']")) return;
   const interactive = target && target.closest("button, a");
   if (st.screen === "intro" && (e.key === " " || e.key === "Enter") && !interactive) { e.preventDefault(); sfx("tick"); advance(); }
-  if (st.screen === "choice" && phase === "pick") {
+  if (st.screen === "pick" && phase === "pick") {
     if (interactive && !target.closest(".opt")) return;
     const opts = [...box.querySelectorAll(".opt")];
     if (e.key === "1" || e.key === "2") { sfx("tick"); choose(Number(e.key) - 1); }
