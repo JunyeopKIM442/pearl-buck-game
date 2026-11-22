@@ -136,8 +136,6 @@ img { image-rendering: pixelated; }
 .match { font-size: 14px; color: var(--soft); }
 .after { background: #17173a; padding: 10px 12px; font-size: 16px; display: flex; flex-direction: column; gap: 4px; }
 .after .al { font-size: 12px; color: var(--soft); }
-.word { border: 0; background: none; padding: 0; font: inherit; color: var(--yellow); border-bottom: 2px dotted var(--yellow); }
-
 .result { font-size: 30px; font-weight: 700; line-height: 1.3; text-shadow: 3px 3px 0 #0b0b1c; }
 .blocks { display: flex; flex-direction: column; gap: 6px; }
 .blk { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; font-size: 13px; }
@@ -230,16 +228,6 @@ const ENDINGS = {
   warm:  { title: "곁을 지키는 이웃",  text: "너는 펄처럼, 힘든 사람 곁에 먼저 다가가는 사람이에요." },
   brave: { title: "먼저 말하는 용기",  text: "너는 펄처럼, 옳지 않은 일에 먼저 목소리를 내는 사람이에요." },
 };
-const WORDS = {
-  "선교사": "다른 나라에 가서 자기 종교를 알리고, 학교나 병원을 세워 사람들을 돕기도 한 사람이에요.",
-  "출판사": "글을 모아 책으로 만드는 회사예요.",
-  "퓰리처상": "미국에서 훌륭한 책과 신문 기사에 주는 큰 상이에요.",
-  "노벨문학상": "세계에서 가장 이름난 문학상 가운데 하나예요. 1년에 한 사람에게만 줘요.",
-  "잡지": "여러 사람의 글과 사진을 모아 정해진 때마다 펴내는 책이에요.",
-  "연설": "여러 사람 앞에서 자기 생각을 이야기하는 거예요.",
-  "자서전": "자기가 살아온 이야기를 직접 쓴 책이에요.",
-};
-
 // ===== 이야기 (사실: 부천펄벅기념관 연표·전시 패널 기준, 학예사 검토 전) =====
 const CHAPTERS = [
   { year: "1892", title: "두 세계의 아이", age: "펄이 아기일 때부터 열일곱 살까지", scene: "worlds", set: "y", pose: "y_front", poseAfter: "y_read",
@@ -650,8 +638,8 @@ function reportStorageError(error) { console.error("게임 기록을 저장하�
 function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); return true; } catch (error) { reportStorageError(error); return false; } }
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.picks) && s.hearts && typeof s.ch === "number") { s.auto = s.auto || []; s.runId = s.runId || `${Date.now()}-${Math.random().toString(36).slice(2)}`; return s; } } catch (error) { reportStorageError(error); } return null; }
 const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const rich = (t) => esc(t).replace(/\[\[(.+?)\]\]/g, (_, w) => `<button type="button" class="word" data-word="${w}">${w}</button>`);
 const plain = (t) => t.replace(/\[\[(.+?)\]\]/g, "$1");
+const rich = (t) => esc(plain(t));
 const face = (set) => `<img class="face" id="face" src="${FACE[set]}" width="74" height="${set === "y" ? 72 : 72}" alt="${set === "y" ? "어린 펄" : "어른이 된 펄"}">`;
 
 $("#orbs").innerHTML = ORDER.map((k) => `<div class="orbb" id="orb-${k}"><canvas width="11" height="11"></canvas><span>${HEARTS[k].name}</span></div>`).join("");
@@ -726,7 +714,6 @@ function typeInto(el, html, delay = 0) {
   if (reduce()) finish(); else timerId = setTimeout(step, delay);
   return typing;
 }
-function bindWords(root) { root.querySelectorAll("[data-word]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); openWord(b.dataset.word); })); }
 const ICON_SPEAK = `<svg viewBox="0 0 8 8" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3zM5 2h1v1H5zM5 5h1v1H5zM6 3h1v2H6z" fill="currentColor"/></svg>`;
 const speakBtn = (id) => `<button type="button" class="mini" id="${id}">${ICON_SPEAK} 읽어 주기</button>`;
 
@@ -736,6 +723,28 @@ function render() {
   ({ title: screenTitle, intro: screenIntro, choice: screenChoice, pick: () => screenPick(st.picks[st.ch] !== undefined), reveal: screenReveal, ending: screenEnding, epilogueIntro: screenEpilogueIntro, epilogue: screenEpilogue }[st.screen] || screenTitle)();
 }
 
+function previousStageButton() {
+  const isEpilogue = st.screen === "epilogue" || st.screen === "epilogueIntro";
+  return isEpilogue || st.ch > 0 ? `<button type="button" class="pbtn ghost" id="prevStage">◀ 이전 스테이지</button>` : "";
+}
+function bindPreviousStage() {
+  const button = $("#prevStage");
+  if (!button) return;
+  button.onclick = () => {
+    if (typing) typing.finish();
+    stopTimer();
+    stopSpeak();
+    choosing = false;
+    const target = st.screen === "epilogue" || st.screen === "epilogueIntro" ? CHAPTERS.length - 1 : st.ch - 1;
+    st.ch = target;
+    st.step = 0;
+    st.screen = st.picks[target] === undefined ? "intro" : "reveal";
+    save();
+    setView(st.picks[target] !== undefined);
+    actor.x = actor.tx;
+    render();
+  };
+}
 function previousPageButton() {
   const canGoBack = (st.screen === "intro" && st.step > 0) ||
     (st.screen === "choice" && phase === "lead") ||
@@ -807,9 +816,9 @@ function screenIntro(delay = 0) {
   box.innerHTML = `
     <div class="talk">${face(c.set)}<div><p class="who">${st.ch + 1}장 · ${c.title}<br>${c.age}</p></div></div>
     <p class="say" id="say"></p>
-    <div class="row">${previousPageButton()}<span class="count">${st.step + 1} / ${c.intro.length}</span><span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="next">${last ? "갈림길로 ▶" : "다음 ▶"}</button></div>`;
+    <div class="row">${previousStageButton()}${previousPageButton()}<span class="count">${st.step + 1} / ${c.intro.length}</span><span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="next">${last ? "갈림길로 ▶" : "다음 ▶"}</button></div>`;
   typeInto($("#say"), rich(c.intro[st.step]), delay);
-  bindWords(box);
+  bindPreviousStage();
   bindPreviousPage();
   $("#next").onclick = advance;
   $("#say").onclick = advance;
@@ -834,9 +843,9 @@ function screenChoice() {
   box.innerHTML = `
     <div class="talk">${face(c.set)}<div><p class="who">${st.ch + 1}장 · 갈림길</p><p class="count">상황을 읽고, 마음이 정해지면 선택해요.</p></div></div>
     <p class="say lead" id="say"></p>
-    <div class="row">${previousPageButton()}<span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="next">준비됐어요 ▶</button></div>`;
+    <div class="row">${previousStageButton()}${previousPageButton()}<span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="next">준비됐어요 ▶</button></div>`;
   typeInto($("#say"), rich(c.lead));
-  bindWords(box);
+  bindPreviousStage();
   bindPreviousPage();
   const go = () => { if (typing) { typing.finish(); return; } screenPick(st.picks[st.ch] !== undefined); };
   $("#next").onclick = go; $("#say").onclick = go;
@@ -855,9 +864,10 @@ function screenPick(review = false) {
     <h2 class="q">${c.question}</h2>
     ${review ? `<p class="count">이미 고른 선택을 확인하고 있어요. 선택을 바꾸지는 않아요.</p>` : `<div class="choice-timer" id="choiceTimer" role="timer" aria-label="선택까지 7초"><span id="choiceTime">선택까지 7초</span><span class="choice-timer-track"><i class="choice-timer-fill" id="choiceTimeFill"></i></span></div>`}
     <ul class="menu">${c.options.map((o, i) => `<li><button type="button" class="opt ${picked === i ? "chosen" : ""} ${picked !== undefined && picked !== i ? "lost" : ""}" data-i="${i}" ${picked !== undefined ? "disabled" : ""}><span class="cur">▶</span><span class="lb">${"AB"[i]}. ${plain(o.l)}</span><span class="why">${o.w}</span></button></li>`).join("")}</ul>
-    <div class="row">${previousPageButton()}<span class="count">${review ? "" : "↑↓ 또는 1, 2로 선택"}</span><span class="spacer"></span>${speakBtn("sp")}${review ? `<button type="button" class="pbtn" id="pickResult">결과로 돌아가기 ▶</button>` : ""}</div>`;
+    <div class="row">${previousStageButton()}${previousPageButton()}<span class="count">${review ? "" : "↑↓ 또는 1, 2로 선택"}</span><span class="spacer"></span>${speakBtn("sp")}${review ? `<button type="button" class="pbtn" id="pickResult">결과로 돌아가기 ▶</button>` : ""}</div>`;
   const opts = [...box.querySelectorAll(".opt")];
   if (!review) opts.forEach((b) => b.addEventListener("click", () => choose(Number(b.dataset.i))));
+  bindPreviousStage();
   bindPreviousPage();
   if (review) {
     $("#pickResult").onclick = () => { st.screen = "reveal"; save(); setView(true); render(); };
@@ -928,10 +938,10 @@ function screenReveal() {
     <div class="real"><span class="rl">진짜 펄벅은?</span><p class="say" id="say"></p></div>
     <p class="match">${same ? "이 선택은 기록에 남은 펄 벅의 선택과 닿는 지점이 있어요." : "펄 벅의 선택과는 다른 길이에요. 어떤 선택이든 생각을 나누는 출발점이 될 수 있어요."}</p>
     ${c.after ? `<div class="after"><span class="al">${c.afterLabel || "그 뒤에 있었던 일"}</span>${c.after.map((l) => `<p>${rich(l)}</p>`).join("")}</div>` : ""}
-    <div class="row">${previousPageButton()}<span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="next">${last ? "나의 펄벅 보기 ▶" : "다음 STAGE ▶"}</button></div>`;
+    <div class="row">${previousStageButton()}${previousPageButton()}<span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="next">${last ? "나의 펄벅 보기 ▶" : "다음 STAGE ▶"}</button></div>`;
   $("#face").classList.add("bounce");
   typeInto($("#say"), rich(c.real), 500);
-  bindWords(box);
+  bindPreviousStage();
   bindPreviousPage();
   $("#sp").onclick = () => speak("진짜 펄벅은? " + plain(c.real) + " " + (c.after ? c.after.map(plain).join(" ") : ""));
   $("#next").onclick = () => {
@@ -1004,8 +1014,9 @@ function screenEpilogueIntro() {
   view.end = false;
   box.innerHTML = `<div class="talk">${face("a")}<div><p class="who">STAGE 6 · 소사 이야기</p><p class="result">${page.title}</p></div></div>
     <p class="say" id="say"></p>
-    <div class="row">${previousPageButton()}<span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="epStart">소사 이야기 시작 ▶</button></div>`;
+    <div class="row">${previousStageButton()}${previousPageButton()}<span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="epStart">소사 이야기 시작 ▶</button></div>`;
   typeInto($("#say"), page.text);
+  bindPreviousStage();
   bindPreviousPage();
   $("#sp").onclick = () => speak(page.text);
   $("#epStart").onclick = () => {
@@ -1021,9 +1032,9 @@ function screenEpilogue() {
   view.end = false;
   box.innerHTML = `<div class="talk">${face("a")}<div><p class="who">STAGE 6 · 소사 이야기 · ${index + 1} / ${EPILOGUE.length}</p><p class="result">${page.title}</p></div></div>
     <p class="say" id="say"></p>
-    <div class="row">${previousPageButton()}<button type="button" class="pbtn ghost" id="epMuseum">🏛️ 기념관 둘러보기</button><span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="epNext">${index === EPILOGUE.length - 1 ? "메인으로 돌아가기" : "다음 ▶"}</button></div>`;
+    <div class="row">${previousStageButton()}${previousPageButton()}<button type="button" class="pbtn ghost" id="epMuseum">🏛️ 기념관 둘러보기</button><span class="spacer"></span>${speakBtn("sp")}<button type="button" class="pbtn" id="epNext">${index === EPILOGUE.length - 1 ? "메인으로 돌아가기" : "다음 ▶"}</button></div>`;
   typeInto($("#say"), rich(page.text));
-  bindWords(box);
+  bindPreviousStage();
   bindPreviousPage();
   $("#sp").onclick = () => speak(page.text);
   $("#epMuseum").onclick = openMuseum;
@@ -1070,7 +1081,6 @@ function openSheet(html, onReady, className = "") {
   if (onReady) onReady();
 }
 function closeSheet() { $("#layer").innerHTML = ""; if (lastFocus && lastFocus.focus && !lastFocus.closest("[hidden]")) lastFocus.focus({ preventScroll: true }); }
-function openWord(w) { openSheet(`<h3>낱말 카드 · ${w}</h3><p style="font-size:16px">${WORDS[w] || ""}</p>`); }
 function openMission() {
   openSheet(`<h3>기념관 탐험 카드</h3><p>전시실과 바깥 공간을 직접 둘러보며 아래 세 가지를 찾아 체크해 보세요.</p>
     <div class="mission-checklist">
