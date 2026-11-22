@@ -891,24 +891,24 @@ function screenEnding() {
 
 const EPILOGUE = [
   {
-    title: "소사희망원과 부천",
-    text: "현재 게임 원고에는 1967년 부천 소사에 소사희망원이 설립되었다고 적혀 있어. 설립 연도와 당시 공식 기관명은 기념관의 공식 연혁과 대조하기 전까지 검증이 필요해.",
-    note: "연혁 검증 필요 · 공식 자료와 대조 후 확정",
+    title: "1965년, 한국 펄벅재단",
+    text: "부천시박물관의 공식 소개에 따르면, 펄 벅은 전쟁으로 어려움을 겪는 아이들을 돕기 위해 1965년 펄벅재단 한국지부를 세웠어.",
+    note: "출처: 부천시박물관 공식 소개",
   },
   {
-    title: "아동복지와 인도주의",
-    text: "현재 게임 본문은 1949년 웰컴하우스 설립과, 1950년 딸 캐럴의 이야기를 책으로 써 장애 아동에 대한 존중을 알린 일을 소개해. 이 활동이 소사희망원과 어떻게 이어졌는지는 확인된 기록을 대조해 설명해야 해.",
-    note: "1949·1950년 연혁과 소사희망원과의 연결을 공식 기록으로 검증 필요",
+    title: "1967년, 소사희망원",
+    text: "1967년 부천 소사에 소사희망원(Sosa Opportunity Center)을 세우고, 전쟁고아와 당시 '혼혈 아동'으로 불린 아이 등 2,000여 명을 돌봤어.",
+    note: "출처: 부천시박물관 공식 소개",
   },
   {
-    title: "감사패와 감사 기록",
-    text: "펄 벅의 활동을 기리는 감사패나 감사 기록이 실제로 있는지, 어떤 내용인지, 기념관에 전시되는지는 확인된 자료가 없어. 사실로 단정하지 않고 자료 확인 뒤 추가할게.",
-    note: "감사패·감사 기록의 존재와 전시 여부 검증 필요",
+    title: "아이들을 향한 돌봄",
+    text: "소설가이자 인권운동가였던 펄 벅은 아이들을 돌보며 사람의 배경을 넘어 존엄을 지키려는 마음을 부천에서도 실천했어.",
+    note: "출처: 부천시박물관 공식 소개",
   },
   {
-    title: "오늘의 기념관",
-    text: "이야기의 다음 장은 부천펄벅기념관에서 이어져. 전시물과 방문 정보는 공식 안내에서 확인하고, 펄 벅의 삶과 활동을 더 살펴봐.",
-    note: "운영 시간·휴관일 등 방문 정보는 공식 안내의 최신 내용을 확인해 주세요.",
+    title: "2006년, 기억을 잇는 기념관",
+    text: "부천시는 옛 소사희망원 자리에서 2006년 부천펄벅기념관을 열었어. 오늘날 기념관은 국제교류와 펄 벅 연구, 여러 기념사업을 이어가고 있어.",
+    note: "출처: 부천시박물관 공식 소개 · 방문 정보는 공식 안내에서 확인해 주세요.",
   },
 ];
 function screenEpilogue() {
@@ -968,22 +968,52 @@ function openSheet(html, onReady, className = "") {
 function closeSheet() { $("#layer").innerHTML = ""; if (lastFocus && lastFocus.focus && !lastFocus.closest("[hidden]")) lastFocus.focus({ preventScroll: true }); }
 function openWord(w) { openSheet(`<h3>낱말 카드 · ${w}</h3><p style="font-size:16px">${WORDS[w] || ""}</p>`); }
 function openMission() {
-  openSheet(`<h3>기념관 탐험 카드</h3><p>기념관의 실제 전시를 살펴보고 펄 벅의 삶과 활동을 만나 보세요.</p>
-  <ol><li>마음에 남은 전시물 한 가지를 골라요. 무엇을 알게 되었나요?</li><li>게임 속 선택과 펄 벅의 기록을 비교해 보고, 새롭게 든 생각을 적어요.</li><li>나눔과 돌봄에 관해 더 궁금해진 점을 가족과 이야기해요.</li></ol>`);
+  openSheet(`<h3>기념관 탐험 카드</h3><p>전시실과 바깥 공간을 직접 둘러보며 아래 세 가지를 찾아 체크해 보세요.</p>
+    <div class="mission-checklist">
+      <label><input type="checkbox" data-mission><span><b>전시품 한 점 찾기</b><small>이름이나 설명에서 기억하고 싶은 사실 하나를 찾아요.</small></span></label>
+      <label><input type="checkbox" data-mission><span><b>펄 벅의 활동 자료 찾기</b><small>소사희망원이나 아동을 위한 활동을 보여 주는 자료를 찾아요.</small></span></label>
+      <label><input type="checkbox" data-mission><span><b>야외 조형물 살펴보기</b><small>조형물과 안내문을 찾아 어떤 이야기를 담았는지 살펴봐요.</small></span></label>
+    </div>
+    <p class="mission-progress" id="missionProgress" role="status">찾은 항목 0 / 3</p>
+    <a class="pbtn museum-link" href="https://www.bcmuseum.or.kr/ko/pages/intro?tab=tab3" target="_blank" rel="noopener noreferrer">기념관 공식 안내 열기 ↗</a>`,
+    () => {
+      const tasks = [...$("#layer").querySelectorAll("[data-mission]")];
+      const progress = $("#missionProgress");
+      tasks.forEach(task => task.addEventListener("change", () => {
+        progress.textContent = `찾은 항목 ${tasks.filter(item => item.checked).length} / ${tasks.length}`;
+      }));
+    }, "mission-sheet");
 }
 function openMuseum() {
   const guidePanel=document.getElementById("pearlGuide");
   if(guidePanel&&!guidePanel.hidden)guidePanel.hidden=true;
   openSheet(`<h3>🏛️ 펄벅기념관 둘러보기</h3>
-    <p>펄 벅의 삶과 부천의 이야기를 더 알아보는 안내 화면입니다. 아래 사진 칸에는 팀이 확인한 실제 전시 사진을 나중에 넣어 주세요.</p>
-    <div class="museum-history"><b>소사희망원과 기념관</b><p>현재 게임 원고에는 1967년 소사희망원 설립을 소개하고 있습니다. 설립 연도·기관명·펄 벅의 구체적인 활동은 공식 연혁과 대조해 최종 확인해야 합니다.</p><p>기존 스토리는 1949년 웰컴하우스와 1950년 캐럴의 이야기 관련 활동을 소개합니다. 소사희망원과의 연관성은 별도 기록으로 확인한 뒤 반영해야 합니다.</p><p>감사패와 감사 기록의 존재·내용·전시 여부도 확인된 자료가 없어 검증이 필요합니다.</p></div>
-    <div class="museum-gallery" aria-label="실제 기념관 전시 사진 자리">
-      <figure><div class="museum-photo" role="img" aria-label="소사희망원 관련 실제 전시 사진을 넣을 자리"><span>사진을 넣어 주세요</span></div><figcaption>소사희망원 관련 전시물 · 실제 전시 확인 후 설명 추가</figcaption></figure>
-      <figure><div class="museum-photo" role="img" aria-label="펄 벅의 아동복지 활동 관련 실제 전시 사진을 넣을 자리"><span>사진을 넣어 주세요</span></div><figcaption>아동복지 활동 자료 · 전시 내용과 출처 확인 필요</figcaption></figure>
-      <figure><div class="museum-photo" role="img" aria-label="감사패 또는 감사 기록의 실제 전시 사진을 넣을 자리"><span>사진을 넣어 주세요</span></div><figcaption>감사패·감사 기록 · 소장·전시 여부 확인 후 반영</figcaption></figure>
-      <figure><div class="museum-photo" role="img" aria-label="부천펄벅기념관 실제 전시 공간 사진을 넣을 자리"><span>사진을 넣어 주세요</span></div><figcaption>기념관 전시 공간 · 실제 사진과 촬영 허가 확인 후 반영</figcaption></figure>
+    <p>펄 벅의 삶과 부천의 이야기를 부천시박물관 공식 자료를 바탕으로 소개합니다.</p>
+    <div class="museum-history"><b>소사희망원과 기념관</b>
+      <p>부천시박물관 공식 소개에 따르면, 펄 벅은 1965년 펄벅재단 한국지부를 세우고 1967년 부천 소사에 소사희망원(Sosa Opportunity Center)을 설립했습니다. 소사희망원은 전쟁고아와 당시 '혼혈 아동'으로 불린 아이 등 2,000여 명을 돌봤습니다.</p>
+      <p>부천시는 옛 소사희망원 자리에서 2006년 부천펄벅기념관을 개관했습니다. 현재 기념관은 국제교류, 펄 벅 연구와 기념사업을 이어가고 있습니다.</p>
+      <p><a href="https://www.bcmuseum.or.kr/ko/pages/intro?tab=tab3" target="_blank" rel="noopener noreferrer">출처: 부천시박물관 공식 소개 ↗</a></p>
     </div>
-    <div class="museum-history"><b>방문 안내</b><p>관람 시간·휴관일·오시는 길은 변경될 수 있으니 부천시 공식 홈페이지의 최신 안내를 확인해 주세요.</p></div>
+    <div class="museum-gallery" aria-label="실제 기념관 전시 사진 자리">
+      <figure><div class="museum-photo" role="img" aria-label="소사희망원 관련 실제 전시 사진 준비 중"><span>실제 전시 사진 준비 중</span></div><figcaption>소사희망원 관련 전시</figcaption></figure>
+      <figure><div class="museum-photo" role="img" aria-label="펄 벅의 활동 관련 실제 전시 사진 준비 중"><span>실제 전시 사진 준비 중</span></div><figcaption>펄 벅의 삶과 활동</figcaption></figure>
+      <figure><div class="museum-photo" role="img" aria-label="기념관 소장품 실제 사진 준비 중"><span>실제 전시 사진 준비 중</span></div><figcaption>기념관 전시품</figcaption></figure>
+      <figure><div class="museum-photo" role="img" aria-label="기념관 실제 전시 공간 사진 준비 중"><span>실제 전시 사진 준비 중</span></div><figcaption>기념관 전시 공간</figcaption></figure>
+    </div>
+    <div class="museum-history"><b>주변 산책길</b>
+      <p>부천시 공식 안내는 소사내음길을 1899년 경인철도 개통과 소사역(현재 부천역) 설치를 배경으로 형성된 원도심의 근현대 역사·문화, 성주산 생태길, 오래된 마을의 흔적을 만나는 코스로 소개합니다. 코스에는 펄벅기념관과 펄벅무지개길도 포함됩니다. 부천시 여행자 안내는 공원시설과 시장·상점가가 코스 주변에 있다고 안내합니다.</p>
+      <div class="museum-trails">
+        <section class="museum-trail-card"><b>소사내음길</b><p>1899년 경인철도와 소사역(현재 부천역)을 배경으로 한 원도심의 이야기, 마을과 숲의 풍경을 따라 걸어 보세요.</p>
+          <a href="https://www.bucheon.go.kr/site/homepage/menu/viewMenu?menuid=148006001011008005" target="_blank" rel="noopener noreferrer">부천시 공식 코스 안내·지도 ↗</a>
+          <a href="https://map.naver.com/p/search/%EC%86%8C%EC%82%AC%EB%82%B4%EC%9D%8C%EA%B8%B8" target="_blank" rel="noopener noreferrer">네이버 지도에서 찾기 ↗</a>
+        </section>
+        <section class="museum-trail-card"><b>펄벅무지개길</b><p>펄벅기념관 주변에서 성주산으로 이어지는 길입니다. 부천시 안내는 성주산을 오가며 부천 시내를 바라볼 수 있는 관광 포인트로 소개합니다.</p>
+          <a href="https://map.naver.com/p/search/%ED%8E%84%EB%B2%85%EB%AC%B4%EC%A7%80%EA%B0%9C%EA%B8%B8%20%EB%B6%80%EC%B2%9C" target="_blank" rel="noopener noreferrer">네이버 지도에서 길찾기 ↗</a>
+        </section>
+      </div>
+      <p><a href="https://www.bucheon.go.kr/site/homepage/menu/viewMenu?menuid=148006001011008005" target="_blank" rel="noopener noreferrer">출처: 부천시 소사내음길 공식 안내 ↗</a> · 방문 당일 코스와 통행 정보를 확인해 주세요.</p>
+    </div>
+    <div class="museum-history"><b>방문 안내</b><p>관람 시간·휴관일·오시는 길은 변경될 수 있으니 부천시박물관 공식 홈페이지에서 최신 안내를 확인해 주세요.</p></div>
     <div class="row"><a class="pbtn museum-link" href="https://www.bcmuseum.or.kr/ko" target="_blank" rel="noopener noreferrer">부천시박물관 홈페이지 열기 ↗</a><button type="button" class="pbtn ghost" id="museumBack">게임으로 돌아가기</button></div>`,
   () => { $("#museumBack").onclick = closeSheet; }, "museum-sheet");
 }
@@ -1048,7 +1078,7 @@ render();
 #hopeRoot .hope-cart-list{display:flex;flex-direction:column;gap:6px;min-height:25px;margin:9px 0}
 #hopeRoot .hope-cart-entry{display:flex;gap:5px;align-items:center;justify-content:space-between;border-bottom:2px dashed #46466e;padding-bottom:6px;font-size:13px}
 #hopeRoot .hope-cart-entry span{flex:1}
-#hopeRoot .subline,#hopeRoot .hope-talk p,#hopeRoot .hope-item p,#hopeRoot .hope-note,#hopeRoot .hope-record,#hopeRoot .hope-bottom,#hopeFlight .flight-top p,#hopeFlight .flight-status,#pearlGuide p{font-family:system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+#hopeRoot .subline,#hopeRoot .hope-talk p,#hopeRoot .hope-item p,#hopeRoot .hope-note,#hopeRoot .hope-record,#hopeRoot .hope-bottom,#hopeFlight .flight-top p,#hopeFlight .flight-status,#pearlGuide p{font-family:var(--pix)}
 #hopeRoot .hope-cart-total{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 #hopeRoot .hope-cart-total b{font-size:17px;color:#fbf236}
 #hopeRoot .hope-bottom{display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap;padding:9px 12px;font-size:11px;color:#bfc2de}
@@ -1103,7 +1133,17 @@ render();
 #layer .museum-sheet .museum-history{border:2px solid #7775a9;background:#17172f;padding:10px}
 #layer .museum-sheet .museum-history p{margin:5px 0 0}
 #layer .museum-sheet .museum-link{text-decoration:none;display:inline-flex;align-items:center}
-@media(max-width:600px){#hopeFlight .activity-result{grid-template-columns:1fr}#layer .museum-sheet .museum-gallery{grid-template-columns:1fr}}
+#layer .museum-sheet .museum-history a,#layer .museum-sheet .museum-trail-card a,#layer .mission-sheet>a{display:inline-block;color:#fbf236;margin:5px 8px 0 0}
+#layer .museum-trails{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+#layer .museum-trail-card{border:2px solid #7775a9;background:#202040;padding:9px;min-width:0}
+#layer .museum-trail-card p{margin:5px 0;font-size:13px}
+#layer .mission-checklist{display:grid;gap:8px}
+#layer .mission-checklist label{display:flex;align-items:flex-start;gap:9px;border:2px solid #7775a9;background:#202040;padding:9px;cursor:pointer}
+#layer .mission-checklist input{flex:0 0 auto;width:18px;height:18px;margin:2px 0 0;accent-color:#fbf236}
+#layer .mission-checklist span{display:grid;gap:3px}
+#layer .mission-checklist small{color:var(--soft);font-size:12px}
+#layer .mission-progress{color:#fbf236;font-weight:bold}
+@media(max-width:600px){#hopeFlight .activity-result{grid-template-columns:1fr}#layer .museum-sheet .museum-gallery,#layer .museum-trails{grid-template-columns:1fr}}
 #hopeRoot .hope-guide{color:#b8bde0;font-size:11px}
 @media(max-width:600px){#hopeRoot .hope-hud{padding:9px}#hopeRoot .hope-title{font-size:17px}#hopeRoot .hope-section{padding:9px}#hopeRoot .hope-item{padding:8px;min-height:unset;flex-direction:column}#hopeRoot .hope-item .icon{width:43px;height:43px}#hopeRoot .hope-item h3{font-size:13px}#hopeRoot .hope-grid{gap:7px}#hopeRoot .hope-talk p{font-size:13px}#hopeRoot .hope-console{width:100%}#hopeRoot .hope-console .hbtn{flex:1}#hopeRoot .hope-item .item-bottom{flex-direction:column;align-items:start}}
 @media(prefers-reduced-motion:reduce){#hopeRoot *{animation:none!important}#hopeFlight *{animation:none!important}}
@@ -1158,8 +1198,9 @@ render();
 #hopeRoot .country-option{cursor:pointer;min-width:0}
 #hopeRoot .country-option input{position:absolute;opacity:0;width:1px;height:1px}
 #hopeRoot .country-option span{display:flex;gap:5px;flex-direction:column;justify-content:center;align-items:center;padding:11px 5px;min-height:67px;border:3px solid #6a6b9f;background:#161731;box-shadow:inset -3px -3px #31315d;font-size:23px;transition:transform .13s}
-#hopeRoot .country-option b{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#fff}
+#hopeRoot .country-option b{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;text-align:center;font-size:12px;color:#fff}
 #hopeRoot .country-en{font-family:var(--pix);font-size:9px;letter-spacing:.2px;color:#bbc7ef}
+#hopeRoot .country-option .country-en{text-align:center}
 #hopeRoot .passport-country .country-en{font-size:10px}
 #hopeRoot .country-option input:checked+span{border-color:#fbd951;color:#1c1c39;background:#52482e;box-shadow:inset -4px -4px #3c341f,0 0 0 1px #fff4b6;transform:translateY(-2px)}
 #hopeRoot .country-option input:focus-visible+span{outline:3px dashed #fbf236;outline-offset:3px}
@@ -1317,9 +1358,10 @@ render();
     q('hmCartCount').textContent=count;
     q('hmCartList').innerHTML=arr.length?arr.join(''):'<span class="hope-note">아직 담은 지원 활동이 없어. 위에서 골라 봐!</span>';
     q('hmTotal').textContent=total+'코인';
-    q('hmCheckout').disabled=!count;
+    q('hmCheckout').disabled=checkoutPending||Boolean(flight)||!count;
     q('hmCartList').querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>{let n=(cart.get(b.dataset.minus)||0)-1;n>0?cart.set(b.dataset.minus,n):cart.delete(b.dataset.minus);renderCart()});
   }
+  function unlockCheckout(){checkoutPending=false;renderCart()}
   function showShop(){q('hmMarket').hidden=false;q('hmPassport').classList.remove('open');q('hmMarket').scrollIntoView({behavior:'smooth',block:'start'})}
   function showPassport(){q('hmMarket').hidden=true;q('hmPassport').classList.add('open');renderPassport();q('hmPassport').scrollIntoView({behavior:'smooth',block:'start'})}
   function passportData(orders){
@@ -1474,15 +1516,15 @@ render();
   function checkout(){
     if(checkoutPending||flight)return;
     checkoutPending=true;q('hmCheckout').disabled=true;
-    if(!storageReady){checkoutPending=false;return toast('저장 데이터에 문제가 있어 결제할 수 없어. 브라우저 저장 공간을 확인해 줘.')}
+    if(!storageReady){unlockCheckout();return toast('저장 데이터에 문제가 있어 결제할 수 없어. 브라우저 저장 공간을 확인해 줘.')}
     const items=[...cart].map(([id,qty])=>{const g=GOODS.find(it=>it.id===id);return {...g,qty}});
-    if(!items.length){checkoutPending=false;return toast('지원 활동을 먼저 골라 줘!')}
-    if(!selectedCountry){checkoutPending=false;toast('🌏 먼저 지원할 나라를 선택해 줘!');q('hmDestination').scrollIntoView({behavior:'smooth',block:'center'});q('hmCountries').querySelector('input').focus();return}
+    if(!items.length){unlockCheckout();return toast('지원 활동을 먼저 골라 줘!')}
+    if(!selectedCountry){unlockCheckout();toast('🌏 먼저 지원할 나라를 선택해 줘!');q('hmDestination').scrollIntoView({behavior:'smooth',block:'center'});q('hmCountries').querySelector('input').focus();return}
     const total=items.reduce((a,x)=>a+x.price*x.qty,0);
-    if(coins()<total){checkoutPending=false;talk('코인이 부족하구나. 펄 벅의 이야기를 더 플레이해서 코인을 모아 보자!');return toast('🪙 코인이 부족해! 키우기에서 더 모아 보자.')}
+    if(coins()<total){unlockCheckout();talk('코인이 부족하구나. 펄 벅의 이야기를 더 플레이해서 코인을 모아 보자!');return toast('🪙 코인이 부족해! 키우기에서 더 모아 보자.')}
     const order={id:String(Date.now()),time:Date.now(),total,items:items.map(g=>({id:g.id,name:g.name,country:selectedCountry,qty:g.qty}))};
     const before=earnedBadges(shopState.orders),nextState={...shopState,coins:coins()-total,orders:[...shopState.orders,order]};
-    if(!persistState(nextState)){checkoutPending=false;renderCart();return}
+    if(!persistState(nextState)){unlockCheckout();return}
     const after=earnedBadges(nextState.orders);
     Object.keys(COUNTRIES).forEach(id=>{if(after[id].basic&&!before[id].basic||after[id].special&&!before[id].special)pendingStampIds.add(id)});
     cart.clear();renderCart();talk(`${COUNTRIES[selectedCountry].name}으로 보낼 준비가 되었어! 비행기를 따라가 보자.`);
