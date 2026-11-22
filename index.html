@@ -637,14 +637,14 @@ function paintSound() { document.getElementById("soundBtn").textContent = mute ?
 const KEY = "pearl-pixel-v2";
 const $ = (s) => document.querySelector(s);
 const box = $("#box");
-const fresh = () => ({ screen: "title", ch: 0, step: 0, picks: [], auto: [], hearts: { open: 0, write: 0, warm: 0, brave: 0 } });
+const fresh = () => ({ runId: `${Date.now()}-${Math.random().toString(36).slice(2)}`, screen: "title", ch: 0, step: 0, picks: [], auto: [], hearts: { open: 0, write: 0, warm: 0, brave: 0 } });
 let st = fresh();
 let shown = { open: 0, write: 0, warm: 0, brave: 0 };
 let view = { scene: "title", set: null, pose: null, jumpAt: -99, end: false };
 const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) {} }
-function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.picks) && s.hearts && typeof s.ch === "number") { s.auto = s.auto || []; return s; } } catch (_) {} return null; }
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.picks) && s.hearts && typeof s.ch === "number") { s.auto = s.auto || []; s.runId = s.runId || `${Date.now()}-${Math.random().toString(36).slice(2)}`; return s; } } catch (_) {} return null; }
 const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const rich = (t) => esc(t).replace(/\[\[(.+?)\]\]/g, (_, w) => `<button type="button" class="word" data-word="${w}">${w}</button>`);
 const plain = (t) => t.replace(/\[\[(.+?)\]\]/g, "$1");
@@ -854,7 +854,7 @@ function choose(i, auto) {
   const c = CHAPTERS[st.ch], h = c.options[i].h;
   box.querySelectorAll(".opt").forEach((b, k) => { b.classList.add(k === i ? "chosen" : "lost"); b.disabled = true; });
   if (!auto) sfx("pick");
-  st.picks[st.ch] = i; awardPearlCoin(st.ch); if (auto) st.auto[st.ch] = true; st.hearts[h] += 1; st.screen = "reveal"; save();
+  st.picks[st.ch] = i; if (auto) st.auto[st.ch] = true; st.hearts[h] += 1; st.screen = "reveal"; save();
   setTimeout(() => {
     choosing = false;
     setView(true);
@@ -885,6 +885,7 @@ function screenReveal() {
   $("#next").onclick = () => {
     if (typing) { typing.finish(); return; }
     sfx("next");
+    awardPearlCoin(st.runId, st.ch);
     if (last) { st.screen = "ending"; save(); box.innerHTML = ""; wipeTo(() => { sfx("clear"); render(); }); }
     else { st.ch += 1; save(); enterStage(); }
   };
@@ -1017,6 +1018,7 @@ render();
 #hopeRoot .hope-cart-list{display:flex;flex-direction:column;gap:6px;min-height:25px;margin:9px 0}
 #hopeRoot .hope-cart-entry{display:flex;gap:5px;align-items:center;justify-content:space-between;border-bottom:2px dashed #46466e;padding-bottom:6px;font-size:13px}
 #hopeRoot .hope-cart-entry span{flex:1}
+#hopeRoot .subline,#hopeRoot .hope-talk p,#hopeRoot .hope-item p,#hopeRoot .hope-note,#hopeRoot .hope-record,#hopeRoot .hope-bottom,#hopeFlight .flight-top p,#hopeFlight .flight-status,#pearlGuide p{font-family:system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
 #hopeRoot .hope-cart-total{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 #hopeRoot .hope-cart-total b{font-size:17px;color:#fbf236}
 #hopeRoot .hope-bottom{display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap;padding:9px 12px;font-size:11px;color:#bfc2de}
@@ -1041,7 +1043,7 @@ render();
 #hopeFlight .flight-map{background:#123a58;border:4px solid white;overflow:hidden;position:relative}
 #hopeFlight svg{display:block;width:100%;aspect-ratio:960/460;image-rendering:pixelated}
 #hopeFlight #hmLand path{fill:#64a46e;stroke:#23535b;stroke-width:1}
-#hopeFlight .hm-label{font-size:17px;font-weight:800;font-family:monospace;paint-order:stroke;stroke:#071b32;stroke-width:5;fill:#fff}
+#hopeFlight .hm-label{font-size:17px;font-weight:800;font-family:var(--pix);paint-order:stroke;stroke:#071b32;stroke-width:5;fill:#fff}
 #hopeFlight .hm-route{stroke:#fbf236;stroke-width:4;stroke-dasharray:8 6;fill:none;stroke-linecap:square}
 #hopeFlight .hm-pin{fill:#fbf236;stroke:#121227;stroke-width:4}
 #hopeFlight .hm-finished{fill:#64ffe1;stroke:#121227;stroke-width:4}
@@ -1107,7 +1109,9 @@ render();
 #hopeRoot .country-option{cursor:pointer;min-width:0}
 #hopeRoot .country-option input{position:absolute;opacity:0;width:1px;height:1px}
 #hopeRoot .country-option span{display:flex;gap:5px;flex-direction:column;justify-content:center;align-items:center;padding:11px 5px;min-height:67px;border:3px solid #6a6b9f;background:#161731;box-shadow:inset -3px -3px #31315d;font-size:23px;transition:transform .13s}
-#hopeRoot .country-option b{font-size:12px;color:#fff}
+#hopeRoot .country-option b{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#fff}
+#hopeRoot .country-en{font-family:var(--pix);font-size:9px;letter-spacing:.2px;color:#bbc7ef}
+#hopeRoot .passport-country .country-en{font-size:10px}
 #hopeRoot .country-option input:checked+span{border-color:#fbd951;color:#1c1c39;background:#52482e;box-shadow:inset -4px -4px #3c341f,0 0 0 1px #fff4b6;transform:translateY(-2px)}
 #hopeRoot .country-option input:focus-visible+span{outline:3px dashed #fbf236;outline-offset:3px}
 #hopeRoot .hope-cart-total .hbtn.primary{min-height:50px;font-size:15px}
@@ -1134,10 +1138,9 @@ render();
     <div class="hope-grid" id="hmGoods"></div>
     <div class="hope-cart" id="hmCart"><h2>▤ 장바구니 <span id="hmCartCount">0</span></h2><div class="hope-cart-list" id="hmCartList"></div>
       <fieldset class="hope-destination" id="hmDestination"><legend>🌏 ② 어느 나라에 보낼까?</legend><p>지원할 나라를 선택하면 세계지도에서 비행기가 출발해!</p>
-        <div class="hope-countries" id="hmCountries"><label class="country-option"><input type="radio" name="hmCountry" value="vn"><span>🇻🇳<b>베트남</b></span></label><label class="country-option"><input type="radio" name="hmCountry" value="th"><span>🇹🇭<b>태국</b></span></label><label class="country-option"><input type="radio" name="hmCountry" value="ph"><span>🇵🇭<b>필리핀</b></span></label></div>
+        <div class="hope-countries" id="hmCountries"></div>
       </fieldset>
       <div class="hope-cart-total"><div><small>총 합계</small><br><b id="hmTotal">0코인</b></div><button type="button" class="hbtn primary" id="hmCheckout">✈ 비행기 배송하기</button></div></div>
-     
   </section>
   <section class="pix hope-passport" id="hmPassport"><div class="hope-section-head"><h2>▤ 나의 희망 배송 여권</h2><button type="button" class="hbtn small" id="hmPassportBack">◀ 상품 보기</button></div><p class="subline">내가 선택한 나라와 지원 활동이 모이는 컬렉션!</p><div class="passport-grid" id="hmStamps"></div><div id="hmOrders"></div></section>
   <footer class="pix hope-bottom"><span>✦ 펄 벅의 나눔 정신을 담은 희망상점</span><span>부천펄벅기념관에서 펄 벅의 실제 이야기를 만나 보세요.</span></footer>
@@ -1171,20 +1174,46 @@ render();
 <script>
 /* ===== ADDON: Pearl Buck HOPE SHOP (원본 코드를 유지하고 모듈을 추가) ===== */
 (() => {
-  const CKEY='pearlbuck_coins', AKEY='pearlbuck_rewarded_chapters', OKEY='pearlbuck_hope_orders';
+  const CKEY='pearlbuck_coins', OKEY='pearlbuck_hope_orders', STORE_KEY='pearlbuck_hope_state_v1';
   const q=id=>document.getElementById(id);
   const num=(v)=>{const n=Number(v);return Number.isFinite(n)&&n>=0?Math.floor(n):0};
-  const coins=()=>num(localStorage.getItem(CKEY));
-  function setCoins(n){localStorage.setItem(CKEY,String(Math.max(0,n)));refreshCoins()}
+  function normalizeState(s){
+    if(!s||typeof s!=='object'||!Array.isArray(s.orders))throw new Error('희망상점 저장 데이터 형식이 올바르지 않습니다.');
+    return {coins:num(s.coins),orders:s.orders,rewardRunId:typeof s.rewardRunId==='string'?s.rewardRunId:null,rewardedStages:Array.isArray(s.rewardedStages)?s.rewardedStages:[]};
+  }
+  let shopState,storageReady=true;
+  try{
+    const saved=localStorage.getItem(STORE_KEY);
+    if(saved!==null)shopState=normalizeState(JSON.parse(saved));
+    else{
+      const legacyOrders=localStorage.getItem(OKEY),orders=legacyOrders===null?[]:JSON.parse(legacyOrders);
+      if(!Array.isArray(orders))throw new Error('기존 배송 기록 형식이 올바르지 않습니다.');
+      shopState={coins:num(localStorage.getItem(CKEY)),orders,rewardRunId:null,rewardedStages:[]};
+    }
+  }catch(error){
+    storageReady=false;shopState={coins:0,orders:[],rewardRunId:null,rewardedStages:[]};
+    console.error('희망상점 저장 데이터를 읽지 못했습니다.',error);
+  }
+  const coins=()=>shopState.coins;
+  function persistState(next){
+    if(!storageReady){toast('저장 데이터에 문제가 있어 변경할 수 없어. 브라우저 저장 공간을 확인해 줘.');return false}
+    try{localStorage.setItem(STORE_KEY,JSON.stringify(next));shopState=next;refreshCoins();return true}
+    catch(error){console.error('희망상점 데이터를 저장하지 못했습니다.',error);toast('저장에 실패했어. 브라우저 저장 공간을 확인한 뒤 다시 시도해 줘.');return false}
+  }
   function refreshCoins(){if(q('coinsFoot'))q('coinsFoot').textContent=coins();if(q('coinsHub'))q('coinsHub').textContent=coins();q('hmCoins').textContent=coins()}
-  window.awardPearlCoin=function(index){
-    let rewarded=[];try{rewarded=JSON.parse(localStorage.getItem(AKEY))||[]}catch{}
-    if(!Array.isArray(rewarded))rewarded=[];
-    if(rewarded.includes(index))return;
-    rewarded.push(index);localStorage.setItem(AKEY,JSON.stringify(rewarded));
-    setCoins(coins()+30);
+  window.awardPearlCoin=function(runId,stageIndex){
+    const sameRun=shopState.rewardRunId===runId;
+    if(sameRun&&shopState.rewardedStages.includes(stageIndex))return false;
+    return persistState({...shopState,coins:coins()+30,rewardRunId:runId,rewardedStages:sameRun?[...shopState.rewardedStages,stageIndex]:[stageIndex]});
   };
-  const COUNTRIES={vn:{name:'베트남',flag:'🇻🇳',pin:'VN',lon:105.85,lat:21.03},th:{name:'태국',flag:'🇹🇭',pin:'TH',lon:100.5,lat:13.75},ph:{name:'필리핀',flag:'🇵🇭',pin:'PH',lon:120.99,lat:14.6}};
+  const COUNTRIES={
+    vn:{name:'베트남',english:'VIETNAM',flag:'🇻🇳',lon:105.85,lat:21.03},
+    th:{name:'태국',english:'THAILAND',flag:'🇹🇭',lon:100.5,lat:13.75},
+    ph:{name:'필리핀',english:'PHILIPPINES',flag:'🇵🇭',lon:120.99,lat:14.6},
+    cn:{name:'중국',english:'CHINA',flag:'🇨🇳',lon:116.4074,lat:39.9042},
+    kr:{name:'한국',english:'SOUTH KOREA',flag:'🇰🇷',lon:127.024,lat:37.532},
+  };
+  q('hmCountries').innerHTML=Object.entries(COUNTRIES).map(([id,c])=>`<label class="country-option"><input type="radio" name="hmCountry" value="${id}"><span>${c.flag}<b>${c.name}<small class="country-en">${c.english}</small></b></span></label>`).join('');
   // 국가에 관계없이 자유롭게 선택할 수 있는 공통 지원 사업 목록
   const GOODS=[
     {id:'food',category:'life',name:'식량 지원',desc:'필요한 식료품 꾸러미를 준비해요.',price:30,icon:'food'},
@@ -1196,10 +1225,11 @@ render();
   ];
   const CATEGORIES=[['all','전체 지원'],['life','생활·건강'],['education','교육'],['space','시설']];
   const cart=new Map();let filter='all',selectedCountry=null,active=false,shopFrame=0, toastId=0,flight=null;
-  const getOrders=()=>{try{let a=JSON.parse(localStorage.getItem(OKEY));return Array.isArray(a)?a:[]}catch{return[]}};
+  const getOrders=()=>shopState.orders;
   function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function talk(s){q('hmTalk').textContent=s}
   function toast(msg){q('hopeToast').textContent=msg;q('hopeToast').classList.add('on');clearTimeout(toastId);toastId=setTimeout(()=>q('hopeToast').classList.remove('on'),2600)}
+  if(!storageReady)toast('저장 데이터를 읽지 못했어. 브라우저 저장 공간을 확인해 줘.');
   function spriteIcon(kind){
     let rects={
       book:[[3,6,11,20,'#f9c45a'],[16,6,12,20,'#58c3b0'],[13,6,3,21,'#fff'],[5,9,6,2,'#fff'],[18,9,7,2,'#fff']],
@@ -1233,9 +1263,9 @@ render();
   function showShop(){q('hmMarket').hidden=false;q('hmPassport').classList.remove('open');q('hmMarket').scrollIntoView({behavior:'smooth',block:'start'})}
   function showPassport(){q('hmMarket').hidden=true;q('hmPassport').classList.add('open');renderPassport();q('hmPassport').scrollIntoView({behavior:'smooth',block:'start'})}
   function renderPassport(){
-    const orders=getOrders(),counts={vn:0,th:0,ph:0},types={vn:new Set(),th:new Set(),ph:new Set()};
+    const orders=getOrders(),counts=Object.fromEntries(Object.keys(COUNTRIES).map(id=>[id,0])),types=Object.fromEntries(Object.keys(COUNTRIES).map(id=>[id,new Set()]));
     orders.forEach(o=>(o.items||[]).forEach(it=>{if(COUNTRIES[it.country]){counts[it.country]+=(Number(it.qty)||1);types[it.country].add(it.name||'지원')}}));
-    q('hmStamps').innerHTML=Object.entries(COUNTRIES).map(([id,c])=>`<div class="passport-country ${counts[id]?'stamped':''}"><div class="seal">${counts[id]?'✦':'◇'}</div><b>${c.flag} ${c.name}</b><span>${counts[id]?counts[id]+'개 지원 기록':'첫 기록을 남겨 봐'}</span><small>${[...types[id]].map(safe).join(' · ')}</small></div>`).join('');
+    q('hmStamps').innerHTML=Object.entries(COUNTRIES).map(([id,c])=>`<div class="passport-country ${counts[id]?'stamped':''}"><div class="seal">${counts[id]?'✦':'◇'}</div><b>${c.flag} ${c.name}</b><small class="country-en">${c.english}</small><span>${counts[id]?counts[id]+'개 지원 기록':'첫 기록을 남겨 봐'}</span><small>${[...types[id]].map(safe).join(' · ')}</small></div>`).join('');
     q('hmOrders').innerHTML=orders.length?'<h2>▣ 나의 활동 일지</h2>'+orders.slice().reverse().map(o=>`<div class="hope-record">✦ ${new Date(o.time).toLocaleDateString('ko-KR')} · ${(o.items||[]).map(it=>safe((COUNTRIES[it.country]||{name:'선택한 국가'}).name)+' '+safe(it.name)+' ×'+(Number(it.qty)||1)).join(' · ')} <b>(${o.total}🪙)</b></div>`).join(''):'<p class="hope-note">첫 번째 배송을 완료하면 여기에 기록돼.</p>';
   }
   function openShop(){
@@ -1273,7 +1303,7 @@ render();
     // sparkling pointer and exit plane
     r(163,62,3,11,'#fbf236');r(159,66,11,3,'#fbf236');if(f%12<6){r(199,55,3,3,'#fbf236');r(282,89,3,3,'#fff8a3');r(83,43,2,2,'#fefeff')}
     // banner lower
-    r(2,161,316,17,'#181530');cx.font='bold 9px monospace';cx.fillStyle='#fbf236';cx.fillText('A: GOODS     B: PASSPORT     C: DELIVERY',8,172);
+    r(2,161,316,17,'#181530');cx.font='bold 10px "Galmuri11", monospace';cx.fillStyle='#fbf236';cx.fillText('A: GOODS     B: PASSPORT     C: DELIVERY',8,172);
   }
   requestAnimationFrame(shopLoop);
   cvs.addEventListener('click',e=>{const box=cvs.getBoundingClientRect(),x=(e.clientX-box.left)/box.width*320,y=(e.clientY-box.top)/box.height*180;if(x>214&&y<116){q('hmMarket').scrollIntoView({behavior:'smooth'});toast('✦ 지도를 확인했어! 상품을 선택해 줘.')}else if(x<110&&y<125){filter='all';renderTabs();renderGoods();q('hmMarket').scrollIntoView({behavior:'smooth'});toast('▣ 꾸러미 선반을 살펴보자!')}else{talk('여섯 가지 지원 사업 중 원하는 것을 담고, 결제할 때 나라를 골라 보렴!')}});
@@ -1298,12 +1328,13 @@ render();
       for(let i=0;i<ids.length;i++){
         const c=COUNTRIES[ids[i]],to={...point(c.lon,c.lat),name:c.name};let path=el('path',{d:route(from,to),class:'hm-route'});q('hmRoutes').append(path);let len=path.getTotalLength();path.style.strokeDasharray=`${len} ${len}`;path.style.strokeDashoffset=len;q('hmPlane').style.display='';q('hmFlightTitle').textContent=`✈ ${c.name}으로 비행 중!`;q('hmFlightLine').textContent=`${from.name} → ${c.name}`;q('hmFlightStep').textContent=`FLIGHT · ${i+1} / ${ids.length}`;
         await tween(1550,p=>{path.style.strokeDashoffset=String(len*(1-p));let pp=path.getPointAtLength(Math.min(len,len*p)),near=path.getPointAtLength(Math.min(len,len*p+2));let a=Math.atan2(near.y-pp.y,near.x-pp.x)*180/Math.PI;q('hmPlane').setAttribute('transform',`translate(${pp.x},${pp.y}) rotate(${a})`);percent(10+85*(i+p)/ids.length)},state);
-        path.style.strokeDasharray='9 7';path.style.strokeDashoffset='0';q('hmPlane').style.display='none';pin(to,`${c.name} 도착!`,true);from=to;if(!state.skip)await pause(350);
+        path.style.strokeDasharray='9 7';path.style.strokeDashoffset='0';q('hmPlane').style.display='none';pin(to,c.english,true);from=to;if(!state.skip)await pause(350);
       }
       q('hmFlightTitle').textContent='★ 희망 배송 완료!';q('hmFlightSub').textContent='비행기가 모든 목적지에 도착했어.';q('hmFlightLine').textContent='▣ 배송 여권에 기록이 추가되었어.';q('hmFlightStep').textContent=`COMPLETE · ${ids.length} / ${ids.length}`;percent(100);q('hmSkip').hidden=true;q('hmReceipt').innerHTML=order.items.map(item=>`${safe(COUNTRIES[item.country].name)}에 ${safe(item.name)} ${item.qty}개를 보냈습니다.`).join('<br>');q('hmFinish').classList.add('show');q('hmFlightDone').hidden=false;q('hmFlightDone').focus();
     }finally{flight=null}
   }
   function checkout(){
+    if(!storageReady)return toast('저장 데이터에 문제가 있어 결제할 수 없어. 브라우저 저장 공간을 확인해 줘.');
     const items=[...cart].map(([id,qty])=>{const g=GOODS.find(it=>it.id===id);return {...g,qty}});
     if(!items.length)return toast('지원 활동을 먼저 골라 줘!');
     if(!selectedCountry){toast('🌏 먼저 배송할 나라를 선택해 줘!');q('hmDestination').scrollIntoView({behavior:'smooth',block:'center'});q('hmCountries').querySelector('input').focus();return}
@@ -1311,25 +1342,27 @@ render();
     if(coins()<total){talk('코인이 부족하구나. 펄 벅의 이야기를 더 플레이해서 코인을 모아 보자!');return toast('🪙 코인이 부족해! 키우기에서 더 모아 보자.')}
     if(flight)return;
     const order={id:String(Date.now()),time:Date.now(),total,items:items.map(g=>({id:g.id,name:g.name,country:selectedCountry,qty:g.qty}))};
-    // 중복 결제를 방지하기 위해 비행 전 단 한 번 차감 및 기록
-    setCoins(coins()-total);
-    const orders=getOrders();orders.push(order);localStorage.setItem(OKEY,JSON.stringify(orders));
+    if(!persistState({...shopState,coins:coins()-total,orders:[...shopState.orders,order]}))return;
     cart.clear();renderCart();talk(`${COUNTRIES[selectedCountry].name}으로 보낼 준비가 되었어! 비행기를 따라가 보자.`);
     fly(order).catch(e=>{console.error(e);q('hmSkip').hidden=true;q('hmFlightDone').hidden=false;q('hmFlightTitle').textContent='배송 기록이 저장됐어!';q('hmReceipt').textContent='비행 연출이 중단됐지만 결제 기록은 저장되었어.';q('hmFinish').classList.add('show');flight=null});
   }
   // connections with original grow game
   q('openHopeShop').onclick=openShop;q('shopPortal').onclick=openShop;q('hmHome').onclick=exitShop;q('hmShopBtn').onclick=showShop;q('hmPassportBtn').onclick=showPassport;q('hmPassportBack').onclick=showShop;q('hmCheckout').onclick=checkout;
-  q('hmDemo').onclick=()=>{setCoins(coins()+100);toast('시연용 100코인 획득!');talk('시연용 코인을 받았구나! 원하는 지원을 담고 나라를 선택해 보렴.')};
+  q('hmDemo').onclick=()=>{if(persistState({...shopState,coins:coins()+100})){toast('시연용 100코인 획득!');talk('시연용 코인을 받았구나! 원하는 지원을 담고 나라를 선택해 보렴.')}};
   q('hmSkip').onclick=()=>{if(flight)flight.skip=true};
   q('hmFlightDone').onclick=()=>{q('hopeFlight').hidden=true;showPassport();talk('완료! 배송 여권에 새 도장이 생겼어. 다른 나라에도 희망 꾸러미를 보내 볼까?')};
   q('hmCountries').querySelectorAll('input[name="hmCountry"]').forEach(el=>el.addEventListener('change',()=>{selectedCountry=el.value;talk(`${COUNTRIES[selectedCountry].name}으로 보내기로 했구나! 이제 비행기 배송 버튼을 눌러 봐.`)}));
-  window.addEventListener('storage',refreshCoins);
+  window.addEventListener('storage',event=>{
+    if(event.key!==STORE_KEY)return;
+    try{shopState=normalizeState(JSON.parse(event.newValue));storageReady=true;refreshCoins()}
+    catch(error){storageReady=false;console.error('다른 탭에서 변경한 희망상점 데이터를 읽지 못했습니다.',error);toast('다른 탭의 저장 데이터를 읽지 못했어. 새로고침해 줘.')}
+  });
   window.addEventListener('keydown',e=>{if(!active||!q('hopeFlight').hidden||e.target.matches('input,textarea'))return;if(e.key.toLowerCase()==='a'){showShop()}if(e.key.toLowerCase()==='b'){showPassport()}});
   // --- 첫 진입 및 언제든 다시 보기 가능한 3단계 튜토리얼 ---
   const guide=q('pearlGuide'), guideKey='pearl_hope_guide_v5';
   const guidePages=[
     {title:'두 가지 놀이, 하나의 모험!',tag:'START · 1 / 3',body:'먼저 <b>「펄벅 키우기」</b>에서 펄 벅의 이야기를 따라가. 그 뒤 <b>「희망상점」</b>에서 모은 코인을 사용하면 돼!',graphic:[['📖','이야기','펄벅 키우기'],['🪙','보상','코인 획득'],['🛒','체험','희망상점']],tip:'이야기를 먼저 해도 좋고, 희망상점부터 구경해도 좋아!'},
-    {title:'선택할수록 마음 진주가 자라!',tag:'STORY · 2 / 3',body:'「펄벅 키우기」는 펄 벅의 어린 시절부터 이어지는 <b>선택형 스토리 게임</b>이야. 갈림길에서 선택하면 마음 진주가 자라고, <b>새 스테이지를 완료할 때 30코인</b>을 얻어!',graphic:[['💬','갈림길','두 선택지'],['💎','마음 진주','서로 다른 가치'],['🪙','30코인','새 스테이지 보상']],tip:'정답을 맞히는 퀴즈가 아니야. 실제 펄 벅은 어떤 길을 택했는지도 볼 수 있어.'},
+    {title:'선택할수록 마음 진주가 자라!',tag:'STORY · 2 / 3',body:'「펄벅 키우기」는 펄 벅의 어린 시절부터 이어지는 <b>선택형 스토리 게임</b>이야. 갈림길에서 선택하면 마음 진주가 자라고, <b>스테이지를 완료할 때마다 30코인</b>을 얻어. 끝까지 플레이한 뒤 다시 시작해도 코인이 계속 쌓여!',graphic:[['💬','갈림길','두 선택지'],['💎','마음 진주','서로 다른 가치'],['🪙','30코인','스테이지 보상']],tip:'정답을 맞히는 퀴즈가 아니야. 실제 펄벅은 어떤 길을 택했는지도 볼 수 있어.'},
     {title:'골라 담고, 나라로 날아가자!',tag:'HOPE SHOP · 3 / 3',body:'희망상점에서 <b>식량·교육·생활·시설 지원</b> 중 원하는 사업을 장바구니에 담아. 그 다음 <b>나라를 선택하고 결제</b>하면 세계지도에 비행기가 날아가고, <b>희망 여권</b>에 기록이 쌓여!',graphic:[['🛒','지원 선택','종류는 자유롭게'],['🌏','나라 선택','결제할 때'],['✈️','비행기 출발','여권 도장 ✦']],tip:'상점 버튼은 화면 위의 노란색 커다란 버튼! 게임 중에도 언제든 상점으로 이동할 수 있어.'}
   ];
   let pg=0,guidePrevFocus=null,guideTimerResume=false;
