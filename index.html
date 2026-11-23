@@ -100,7 +100,7 @@ img { image-rendering: pixelated; }
 .logo { font-size: 38px; font-weight: 700; color: var(--yellow); line-height: 1.2; text-shadow: 4px 4px 0 #0b0b1c; letter-spacing: 1px; }
 .logo span { display: inline-block; animation: wave 1.6s steps(8) infinite; }
 @keyframes wave { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-6px); } }
-.lead { font-size: 17px; line-height: 1.8; }
+.lead { font-size: 19px; line-height: 1.8; }
 .q { font-size: 21px; font-weight: 700; line-height: 1.5; }
 .choice-timer { display: flex; align-items: center; gap: 10px; color: var(--yellow); font-size: 14px; font-weight: 700; }
 .choice-timer-track { height: 10px; flex: 1; overflow: hidden; border: 2px solid #4b4b8a; background: #12122a; }
@@ -233,8 +233,8 @@ const ENDINGS = {
 // ===== 이야기 (사실: 부천펄벅기념관 연표·전시 패널 기준, 학예사 검토 전) =====
 const CHAPTERS = [
   { year: "1892", title: "두 세계의 아이", age: "펄이 아기일 때부터 열일곱 살까지", scene: "worlds", set: "y", pose: "y_front", poseAfter: "y_read",
-    intro: ["1892년, 펄은 미국에서 태어났어요.", "아기 때 엄마 아빠를 따라 중국 진강으로 이사했어요. 엄마 아빠는 [[선교사]]였어요.", "집 담장 안은 미국, 담장 밖은 중국 마을이었어요."],
-    lead: "펄은 중국 친구들과 노는 것도, 영어로 이야기를 쓰는 것도 좋아해요.", question: "오늘은 시간이 조금밖에 없어요. 무엇을 할까요?",
+    intro: ["1892년, 펄은 미국에서 태어났어요.", "아기 때 부모님과 함께 중국 진강으로 이주했어요. 부모님은 [[선교사]]였고, 펄은 어린 시절을 그곳에서 보냈어요.", "집 안에서는 미국식 생활을, 담장 밖에서는 중국 마을의 생활을 접하며 두 문화를 가까이에서 경험했어요."],
+    lead: "펄은 중국 친구들과 노는 것도, 영어로 이야기를 쓰는 것도 좋아해요. 그런데 오늘은 둘 중 하나만 할 시간이 있어요.", question: "펄은 무엇을 할까요?",
     options: [{ l: "밖에 나가 중국 친구들과 논다", w: "친구들이 골목에서 기다리고 있어요.", h: "open" }, { l: "집에서 쓰던 이야기를 마저 쓴다", w: "지금 안 쓰면 생각이 날아갈 것 같아요.", h: "write" }],
     real: "둘 다 했어요! 펄은 중국 말과 영어를 둘 다 쓰며 자랐어요. 어른이 된 펄은 이렇게 썼어요. “나는 두 세계에서 자랐습니다.”", matches: [0, 1] },
   { year: "1910", title: "돌아갈 곳", age: "펄이 열여덟 살부터 스물다섯 살까지", scene: "letter", set: "y", pose: "y_back", poseAfter: "y_front",
