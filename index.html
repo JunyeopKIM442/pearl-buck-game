@@ -1326,10 +1326,11 @@ render();
 #hopeRoot .hope-passport{display:none;padding:15px;gap:12px;flex-direction:column}
 #hopeRoot .hope-passport.open{display:flex}
 #hopeRoot .passport-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-#hopeRoot .passport-country{padding:9px 5px;text-align:center;border:3px double #797ab5;background:#151530;min-height:120px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+#hopeRoot .passport-country{padding:9px 5px;text-align:center;border:3px double #797ab5;background:#151530;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
 #hopeRoot .passport-country.stamped{border-color:var(--yellow);background:#38351d}
 #hopeRoot .passport-country.special{border-color:#ff8cf1;background:#3b2546}
-#hopeRoot .passport-country .seal{font-size:26px;color:var(--yellow);transform:rotate(-12deg)}
+#hopeRoot .passport-country .seal{font-size:26px;color:var(--yellow);transform:rotate(-12deg);min-height:32px;display:flex;align-items:center;justify-content:center}
+#hopeRoot .passport-country .seal img{width:64px;height:82px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 #09091c)}
 #hopeRoot .passport-country.special .seal{color:#ff8cf1}
 #hopeRoot .passport-country .seal.stamp-pop{animation:stampPop .58s steps(5) both}
 @keyframes stampPop{0%{transform:scale(2.4) rotate(-35deg);opacity:0}55%{transform:scale(.82) rotate(9deg);opacity:1}100%{transform:scale(1) rotate(-12deg);opacity:1}}
@@ -1631,10 +1632,12 @@ render();
   }
   function renderPassport(){
     const orders=getOrders(),{counts,types}=passportData(orders);
+    const costumes={ph:'images/traditional-philippines.png',cn:'images/traditional-china.png',th:'images/traditional-thailand.png',kr:'images/traditional-korea.png',vn:'images/traditional-vietnam.png'};
     q('hmStamps').innerHTML=Object.entries(COUNTRIES).map(([id,c])=>{
       const basic=counts[id]>0,special=types[id].size>=3,pop=pendingStampIds.has(id);
       const labels=[...types[id]].map(typeId=>GOODS.find(g=>g.id===typeId)).filter(Boolean).map(g=>safe(g.name));
-      return `<div class="passport-country ${basic?'stamped':''} ${special?'special':''}"><div class="seal ${pop?'stamp-pop':''}" aria-label="${special?'가상 특별 도장':basic?'가상 기본 도장':'아직 도장 없음'}">${special?'★':basic?'✦':'◇'}</div><b>${c.flag} ${c.name}</b><small class="country-en">${c.english}</small><span>${special?'가상 특별 도장':basic?'가상 기본 도장':'첫 기록을 남겨 봐'}</span><small>지원 활동 ${Math.min(types[id].size,3)} / 3종</small><small>${labels.join(' · ')}</small></div>`;
+      const marker=basic&&costumes[id]?`<img src="${costumes[id]}" alt="${c.name} 전통 의상 픽셀 그림">`:special?'★':basic?'✦':'◇';
+      return `<div class="passport-country ${basic?'stamped':''} ${special?'special':''}"><div class="seal ${pop?'stamp-pop':''}" aria-label="${special?'가상 특별 도장':basic?'가상 기본 도장':'아직 도장 없음'}">${marker}</div><b>${c.flag} ${c.name}</b><small class="country-en">${c.english}</small><span>${special?'가상 특별 도장':basic?'가상 기본 도장':'첫 기록을 남겨 봐'}</span><small>지원 활동 ${Math.min(types[id].size,3)} / 3종</small><small>${labels.join(' · ')}</small></div>`;
     }).join('');
     pendingStampIds.clear();
     q('hmOrders').innerHTML=orders.length?'<h2>▣ 나라별 지원 활동 일지</h2>'+orders.slice().reverse().map(o=>`<div class="hope-record">✦ ${new Date(o.time).toLocaleDateString('ko-KR')} · ${(o.items||[]).map(it=>safe((COUNTRIES[it.country]||{name:'선택한 국가'}).name)+' '+safe(it.name)+' ×'+(Number(it.qty)||1)).join(' · ')} <b>(${o.total}🪙)</b></div>`).join(''):'<p class="hope-note">첫 번째 지원 활동을 완료하면 여기에 기록돼.</p>';
