@@ -1601,7 +1601,7 @@ function screenEnding() {
     const master = isMaster(st);
     announce(`${endingKind(st)}, ${endingName(st)}. ${master ? "모든 장에서 진짜 펄 벅과 같은 길을 골랐어요. " : ""}가장 많이 모은 진주는 ${HEARTS[h].name}이에요.`);
     box.innerHTML = `
-      <div class="talk">${master ? `<img class="face" id="face" src="${masterImageSrc}" width="74" height="72" alt="마스터 펄 벅">` : h === "warm" ? `<img class="face" id="face" src="${missionaryImageSrc}" width="74" height="72" alt="선교사 펄 벅">` : h === "brave" ? `<img class="face" id="face" src="${journalistImageSrc}" width="74" height="72" alt="언론인 펄 벅">` : face("a")}<div><p class="who">ALL CLEAR · ${endingKind(st)}</p>
+      <div class="talk">${master ? `<img class="face" id="face" src="${masterImageSrc}" width="74" height="72" alt="마스터 펄 벅">` : h === "warm" ? `<img class="face" id="face" src="${missionaryImageSrc}" width="74" height="72" alt="선교사 펄 벅">` : h === "brave" ? `<img class="face" id="face" src="${journalistImageSrc}" width="74" height="72" alt="언론인 펄 벅">` : face("a")}<div><p class="who">ALL CLEAR</p>
       <p class="result ending-name" style="color:${master ? "#fbf236" : HEARTS[h].color}">${endingName(st)}</p></div></div>
       <div class="recap">
         <div class="pearl4">${ORDER.map((k) => `<div class="p4 ${k === h ? "top" : ""}" style="--hc:${HEARTS[k].color}" role="img" aria-label="${HEARTS[k].name} ${st.hearts[k]}개"><canvas width="11" height="11" aria-hidden="true"></canvas><span>${HEARTS[k].name}</span><b>×${st.hearts[k]}</b></div>`).join("")}</div>
