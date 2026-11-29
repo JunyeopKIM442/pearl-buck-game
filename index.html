@@ -221,7 +221,7 @@ button.quest:hover { background: #fbf2360d; }
 #layer .after-visit input:focus { outline: 3px dashed var(--yellow); outline-offset: 2px; }
 #layer .after-visit small { color: var(--soft); font-size: 12px; }
 #layer .card-wrap { display: grid; place-items: center; }
-#layer .card-img { width: min(100%, 360px); aspect-ratio: 4 / 5; image-rendering: pixelated; background: #15152e; box-shadow: 0 0 0 3px #0b0b1c; }
+#layer .card-img { width: min(100%, 360px, calc((100dvh - 150px) * 5 / 7)); aspect-ratio: 5 / 7; image-rendering: pixelated; background: #15152e; box-shadow: 0 0 0 3px #0b0b1c; }
 .acts .pbtn { font-size: 14px; padding: 9px 6px; }
 .blocks { display: flex; flex-direction: column; gap: 6px; }
 .blk { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; font-size: 13px; }
@@ -1796,9 +1796,9 @@ function wrapText(c, text, maxW) {
   return out;
 }
 async function makeCard(s) {
-  const h = topHeartOf(s), col = HEARTS[h].color, same = sameCountOf(s), found = getFound().trim(), done = visited();
+  const h = topHeartOf(s), col = HEARTS[h].color, same = sameCountOf(s), done = visited();
   try { await Promise.all([document.fonts.load("bold 24px Galmuri11"), document.fonts.load("12px Galmuri11")]); } catch (_) {}
-  const S = 3, CW = 360, CH = 450, cv = document.createElement("canvas");
+  const S = 3, CW = 360, CH = 504, cv = document.createElement("canvas"); // 일반 카드(63×88mm)와 같은 5:7 비율
   cv.width = CW * S; cv.height = CH * S;
   const c = cv.getContext("2d"); c.imageSmoothingEnabled = false; c.scale(S, S);
   const old = g; g = c;
@@ -1808,78 +1808,55 @@ async function makeCard(s) {
     // 바탕과 도트 테두리
     R(0, 0, CW, CH, "#15152e");
     for (let y = 3; y < CH; y += 6) for (let x = 3; x < CW; x += 6) R(x, y, 1, 1, "#ffffff12");
-    R(8, 8, 344, 434, "#0b0b1c"); R(10, 10, 340, 430, "#ffffff"); R(14, 14, 332, 422, "#20204a"); R(14, 14, 332, 2, "#33336e"); R(14, 14, 2, 422, "#33336e");
+    R(8, 8, CW - 16, CH - 16, "#0b0b1c"); R(10, 10, CW - 20, CH - 20, "#ffffff"); R(14, 14, CW - 28, CH - 28, "#20204a"); R(14, 14, CW - 28, 2, "#33336e"); R(14, 14, 2, CH - 28, "#33336e");
     text("나의 펄 벅 카드", 26, 44, 24, "#fbf236", true);
     text("펄벅 키우기", 334, 40, 12, "#aeb4dd", false, "right");
     // 작은 무대: 커튼콜과 같은 분위기
-    const sx = 26, sy = 56, sw = 308, sh = 130;
-    ["#140a22", "#1a0e2c", "#1f1234", "#25163d", "#2b1a46", "#2f1d4c"].forEach((cc, i) => R(sx, sy + i * 18, sw, 18, cc));
-    R(sx, sy + 106, sw, 24, "#6b3f22"); for (let y = sy + 112; y < sy + 130; y += 6) R(sx, y, sw, 1, "#5a321a"); R(sx, sy + 106, sw, 2, "#8a5630");
-    c.globalAlpha = 0.16; c.fillStyle = "#fff4c2"; c.beginPath(); c.moveTo(170, sy); c.lineTo(190, sy); c.lineTo(226, sy + 128); c.lineTo(134, sy + 128); c.closePath(); c.fill(); c.globalAlpha = 1;
+    const sx = 26, sy = 56, sw = 308, sh = 232, fy = sy + sh - 24; // fy: 무대 바닥
+    ["#140a22", "#1a0e2c", "#1f1234", "#25163d", "#2b1a46", "#2f1d4c"].forEach((cc, i) => R(sx, sy + Math.round(i * (sh - 24) / 6), sw, Math.ceil((sh - 24) / 6), cc));
+    R(sx, fy, sw, 24, "#6b3f22"); for (let y = fy + 6; y < sy + sh; y += 6) R(sx, y, sw, 1, "#5a321a"); R(sx, fy, sw, 2, "#8a5630");
+    c.globalAlpha = 0.16; c.fillStyle = "#fff4c2"; c.beginPath(); c.moveTo(170, sy); c.lineTo(190, sy); c.lineTo(232, sy + sh - 2); c.lineTo(128, sy + sh - 2); c.closePath(); c.fill(); c.globalAlpha = 1;
     for (const side of [0, 1]) { const x0 = side ? sx + sw - 20 : sx; R(x0, sy, 20, sh, "#7d1626"); for (let x = 2; x < 20; x += 6) R(x0 + x, sy, 2, sh, "#a01f33"); }
     R(sx, sy, sw, 8, "#8b1a2b"); for (let x = sx; x < sx + sw; x += 14) circ(x + 7, sy + 8, 5, "#8b1a2b"); R(sx, sy, sw, 1, "#e6b04a");
     // 가장 많이 모은 진주와 역할 모습
     c.globalAlpha = 0.25; circ(64, sy + 46, 15, col); c.globalAlpha = 1; pearl(64, sy + 46, 10, h);
     const m = META[ROLE_POSE[h]];
-    if (m && atlas.complete) { const k = Math.min(2, 106 / m[3]); const w = Math.round(m[2] * k), hh = Math.round(m[3] * k); c.drawImage(atlas, m[0], m[1], m[2], m[3], Math.round(180 - w / 2), sy + 122 - hh, w, hh); }
+    if (m && atlas.complete) { const k = Math.min(2.6, (sh - 48) / m[3]); const w = Math.round(m[2] * k), hh = Math.round(m[3] * k); c.drawImage(atlas, m[0], m[1], m[2], m[3], Math.round(180 - w / 2), fy + 14 - hh, w, hh); }
     if (done) { c.save(); c.translate(282, sy + 30); c.rotate(-0.14); c.strokeStyle = "#ff6b81"; c.lineWidth = 2; c.strokeRect(-36, -14, 72, 26); text("기념관", 0, -1, 12, "#ff6b81", true, "center"); text("탐험 완료", 0, 10, 12, "#ff6b81", true, "center"); c.restore(); }
     // 엔딩 이름
-    text(endingKind(s), 180, 204, 12, "#fbf236", false, "center");
-    font(24, true); c.textAlign = "center"; c.fillStyle = "#0b0b1c"; c.fillText(endingName(s), 182, 232); c.fillStyle = isMaster(s) ? "#fbf236" : col; c.fillText(endingName(s), 180, 230);
+    text(endingKind(s), 180, 306, 12, "#fbf236", false, "center");
+    font(24, true); c.textAlign = "center"; c.fillStyle = "#0b0b1c"; c.fillText(endingName(s), 182, 334); c.fillStyle = isMaster(s) ? "#fbf236" : col; c.fillText(endingName(s), 180, 332);
     // 네 가지 진주
     ORDER.forEach((k2, i) => {
       const cx = 60 + i * 80, n = s.hearts[k2];
-      if (k2 === h) { R(cx - 36, 242, 72, 48, HEARTS[k2].color); R(cx - 34, 244, 68, 44, "#17173a"); }
-      if (n > 0) pearl(cx - 12, 258, 7, k2); else { circ(cx - 12, 258, 7, "#0b0b1c"); circ(cx - 12, 258, 6, "#2a2a5a"); }
-      text(`×${n}`, cx + 2, 263, 12, n > 0 ? "#f4f4fb" : "#6a6aa6", true);
-      text(HEARTS[k2].name, cx, 282, 12, k2 === h ? HEARTS[k2].color : "#aeb4dd", false, "center");
+      if (k2 === h) { R(cx - 36, 344, 72, 48, HEARTS[k2].color); R(cx - 34, 346, 68, 44, "#17173a"); }
+      if (n > 0) pearl(cx - 12, 360, 7, k2); else { circ(cx - 12, 360, 7, "#0b0b1c"); circ(cx - 12, 360, 6, "#2a2a5a"); }
+      text(`×${n}`, cx + 2, 365, 12, n > 0 ? "#f4f4fb" : "#6a6aa6", true);
+      text(HEARTS[k2].name, cx, 384, 12, k2 === h ? HEARTS[k2].color : "#aeb4dd", false, "center");
     });
     { const parts = [["진짜 펄 벅과 같은 길 ", false, "#aeb4dd"], [String(same), true, "#fbf236"], [" · 나만의 길 ", false, "#aeb4dd"], [String(CHAPTERS.length - same), true, "#fbf236"]];
       const ws = parts.map(([t, b]) => { font(12, b); return c.measureText(t).width; }); let x = 180 - ws.reduce((p, q) => p + q, 0) / 2;
-      parts.forEach(([t, b, col], i) => { text(t, x, 308, 12, col, b); x += ws[i]; }); }
-    // 기념관 미션 (+ 다녀와서 찾은 것)
-    c.setLineDash([4, 3]); c.strokeStyle = "#fbf236"; c.lineWidth = 1; c.strokeRect(26.5, 326.5, 307, found ? 62 : 48); c.setLineDash([]);
-    R(32, 319, 68, 15, "#fbf236"); text("기념관 미션", 66, 331, 12, "#141420", true, "center");
-    font(12, false); { const ql = wrapText(c, QUEST[h], 290); (ql.length === 2 ? balance2(c, QUEST[h], 290) || ql : ql).slice(0, 2).forEach((ln, i) => text(ln, 36, 348 + i * 16, 12, "#f4f4fb")); }
-    if (found) { font(12, false); let f2 = `✔ ${found}`; while (f2.length > 3 && c.measureText(f2).width > 290) f2 = f2.slice(0, -2) + "…"; text(f2, 36, 380, 12, "#5fcde4"); }
+      parts.forEach(([t, b, col], i) => { text(t, x, 410, 12, col, b); x += ws[i]; }); }
+    R(26, CH - 72, 308, 1, "#3a3a72"); // 구분선
     // 아래: 기념관 이름과 주소, QR
-    text("부천펄벅기념관 가기 전 10분", 26, 406, 12, "#f4f4fb", true);
+    text("부천펄벅기념관 가기 전 10분", 26, CH - 44, 12, "#f4f4fb", true);
     const url = gameUrl().replace(/^https?:\/\//, "").replace(/\/$/, ""); font(12, false);
     const urlLines = c.measureText(url).width <= 256 ? [url] : (() => { const cut = url.indexOf("/") + 1; return cut > 0 ? [url.slice(0, cut), url.slice(cut)] : wrapText(c, url, 256); })();
-    urlLines.slice(0, 2).forEach((ln, i) => text(ln, 26, 420 + i * 13, 12, "#aeb4dd"));
-    if (qrImg.complete && qrImg.naturalWidth && gameUrl() === QR_URL) { R(290, 390, 46, 46, "#ffffff"); c.drawImage(qrImg, 293, 393, 40, 40); }
+    urlLines.slice(0, 2).forEach((ln, i) => text(ln, 26, CH - 30 + i * 13, 12, "#aeb4dd"));
+    if (qrImg.complete && qrImg.naturalWidth && gameUrl() === QR_URL) { R(290, CH - 60, 46, 46, "#ffffff"); c.drawImage(qrImg, 293, CH - 57, 40, 40); }
   } finally { g = old; }
   return cv;
 }
 async function openCard(s = null) {
   const st2 = s || doneState(); if (!st2) return;
-  const h = topHeartOf(st2), found = getFound().trim();
-  const alt = `나의 펄 벅 카드. ${endingKind(st2)} ${endingName(st2)}. 진주 ${ORDER.map((k) => `${HEARTS[k].name} ${st2.hearts[k]}개`).join(", ")}. 진짜 펄 벅과 같은 길 ${sameCountOf(st2)}, 나만의 길 ${CHAPTERS.length - sameCountOf(st2)}. 기념관 미션: ${QUEST[h]}${found ? ` 찾은 것: ${found}` : ""}`;
-  openSheet(`<h3>나의 펄 벅 카드</h3>
-    <div class="card-wrap"><img class="card-img" id="cardImg" alt="${esc(alt)}"></div>
-    <p class="count">${visited() ? "기념관 탐험까지 마친 카드예요." : "기념관에 다녀와서 찾은 것을 적으면 ‘기념관 탐험 완료’ 도장이 찍혀요."} 그림을 길게 눌러 저장할 수도 있어요.</p>
-    <div class="row"><button type="button" class="pbtn" id="shareCard">저장·공유하기</button><button type="button" class="pbtn ghost" id="cardMission">기념관 탐험 카드</button></div>`,
+  const alt = `나의 펄 벅 카드. ${endingKind(st2)} ${endingName(st2)}. 진주 ${ORDER.map((k) => `${HEARTS[k].name} ${st2.hearts[k]}개`).join(", ")}. 진짜 펄 벅과 같은 길 ${sameCountOf(st2)}, 나만의 길 ${CHAPTERS.length - sameCountOf(st2)}.`;
+  openSheet(`<h3 class="sr-only">나의 펄 벅 카드</h3>
+    <div class="card-wrap"><img class="card-img" id="cardImg" alt="${esc(alt)}"></div>`,
     async () => {
-      $("#cardMission").onclick = () => { closeSheet(); openMission(); };
       const cv = await makeCard(st2);
       const img = $("#cardImg"); if (!img) return;
       img.src = cv.toDataURL("image/png");
-      $("#shareCard").onclick = () => shareCard(cv, endingName(st2));
     }, "card-sheet");
-}
-async function shareCard(cv, title) {
-  const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
-  if (!blob) return;
-  const name = "나의-펄벅-카드.png";
-  try {
-    const file = new File([blob], name, { type: "image/png" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: "나의 펄 벅 카드", text: `펄벅 키우기에서 나는 ‘${title}’! 부천펄벅기념관 가기 전 10분 ${gameUrl()}` });
-      return;
-    }
-  } catch (e) { if (e && e.name === "AbortError") return; }
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 function openAdult() {
   openSheet(`<h3>게임 안내</h3>
