@@ -1885,6 +1885,15 @@ function openAdult() {
     </ul>`);
 }
 $("#adultBtn").onclick = () => openAdult();
+$("#homeBtn").onclick = () => {
+  if (typing) typing.finish();
+  stopTimer();
+  choosing = false;
+  $("#layer").innerHTML = "";
+  st.screen = "title";
+  render();
+  $("#start").focus({ preventScroll: true });
+};
 $("#soundBtn").onclick = () => { mute = !mute; try { localStorage.setItem(MUTE_KEY, mute ? "1" : "0"); } catch (_) {} paintSound(); if (!mute) sfx("tick"); };
 paintSound();
 
