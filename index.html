@@ -1797,7 +1797,6 @@ async function makeCard(s) {
     if (m && atlas.complete) { const k = Math.min(2.6, (sh - 48) / m[3]); const w = Math.round(m[2] * k), hh = Math.round(m[3] * k); c.drawImage(atlas, m[0], m[1], m[2], m[3], Math.round(180 - w / 2), fy + 14 - hh, w, hh); }
     if (done) { c.save(); c.translate(282, sy + 30); c.rotate(-0.14); c.strokeStyle = "#ff6b81"; c.lineWidth = 2; c.strokeRect(-36, -14, 72, 26); text("기념관", 0, -1, 12, "#ff6b81", true, "center"); text("탐험 완료", 0, 10, 12, "#ff6b81", true, "center"); c.restore(); }
     // 엔딩 이름
-    text(endingKind(s), 180, 306, 12, "#fbf236", false, "center");
     font(24, true); c.textAlign = "center"; c.fillStyle = "#0b0b1c"; c.fillText(endingName(s), 182, 334); c.fillStyle = isMaster(s) ? "#fbf236" : col; c.fillText(endingName(s), 180, 332);
     // 네 가지 진주
     ORDER.forEach((k2, i) => {
