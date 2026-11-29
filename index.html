@@ -221,7 +221,7 @@ button.quest:hover { background: #fbf2360d; }
 #layer .after-visit input:focus { outline: 3px dashed var(--yellow); outline-offset: 2px; }
 #layer .after-visit small { color: var(--soft); font-size: 12px; }
 #layer .card-wrap { display: grid; place-items: center; }
-#layer .card-img { width: min(100%, 360px, calc((100dvh - 150px) * 5 / 7)); aspect-ratio: 5 / 7; image-rendering: pixelated; background: #15152e; box-shadow: 0 0 0 3px #0b0b1c; }
+#layer .card-img { width: min(100%, 360px, calc((100dvh - 150px) * 9 / 11)); aspect-ratio: 9 / 11; image-rendering: pixelated; background: #15152e; box-shadow: 0 0 0 3px #0b0b1c; }
 .acts .pbtn { font-size: 14px; padding: 9px 6px; }
 .blocks { display: flex; flex-direction: column; gap: 6px; }
 .blk { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; font-size: 13px; }
@@ -1770,35 +1770,10 @@ function openMission() {
 }
 // ===== 나의 펄 벅 카드 =====
 // 서버로 아무것도 보내지 않는다. 카드는 이 기기 안에서 그림으로 만들어지고, 저장·공유는 사용자가 직접 한다.
-const QR_URL = "https://junyeopkim442.github.io/pearl-buck-game/";   // 주소를 바꾸면 QR_PNG도 다시 만들어야 함 (배포방법.md)
-const QR_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACEAAAAhAQAAAAB/n//CAAAAyUlEQVR42mNgnO91gIGh9t/t+wwMrr6ZF4Fk/N1AIFlhBmTX8q8FijOGhjowMPzXdfjfwOA4caljA8O5xT0nGRgSLHZ+aWBYdntiYAPDkzslyg0MYrduzWBgKGUzntHAsP7c74kNDHd7tixnYDiV6nWCgUHxU6RKA8P2BQULGBi+vLqnxMBgn2Xmy8AQ+fP8iQaGYP8EoDk57SrMDQz/ZfVLgfZ+2xLawFDrNKEA6B71bCYgaXbPBEjyVPEDxZ/c/NjAwCixh68BAOaaSIdaRQT1AAAAAElFTkSuQmCC";
-const qrImg = new Image(); qrImg.src = QR_PNG;
-const gameUrl = () => { const m = document.querySelector('meta[property="og:url"]'); return (m && m.content) || QR_URL; };
-// 두 줄이 되는 글은 두 줄 길이가 비슷해지는 띄어쓰기 자리에서 나눈다
-function balance2(c, text, maxW) {
-  const ws = text.split(" "); let best = null;
-  for (let i = 1; i < ws.length; i++) {
-    const a = ws.slice(0, i).join(" "), b = ws.slice(i).join(" "), wa = c.measureText(a).width, wb = c.measureText(b).width;
-    if (wa <= maxW && wb <= maxW && (!best || Math.max(wa, wb) < best[0])) best = [Math.max(wa, wb), [a, b]];
-  }
-  return best && best[1];
-}
-function wrapText(c, text, maxW) {
-  const out = []; let line = "";
-  for (const word of text.split(" ")) {
-    const t = line ? line + " " + word : word;
-    if (c.measureText(t).width <= maxW) { line = t; continue; }
-    if (line) out.push(line);
-    line = word;
-    while (c.measureText(line).width > maxW) { let k = line.length - 1; while (k > 1 && c.measureText(line.slice(0, k)).width > maxW) k--; out.push(line.slice(0, k)); line = line.slice(k); }
-  }
-  if (line) out.push(line);
-  return out;
-}
 async function makeCard(s) {
   const h = topHeartOf(s), col = HEARTS[h].color, same = sameCountOf(s), done = visited();
   try { await Promise.all([document.fonts.load("bold 24px Galmuri11"), document.fonts.load("12px Galmuri11")]); } catch (_) {}
-  const S = 3, CW = 360, CH = 504, cv = document.createElement("canvas"); // 일반 카드(63×88mm)와 같은 5:7 비율
+  const S = 3, CW = 360, CH = 440, cv = document.createElement("canvas");
   cv.width = CW * S; cv.height = CH * S;
   const c = cv.getContext("2d"); c.imageSmoothingEnabled = false; c.scale(S, S);
   const old = g; g = c;
@@ -1837,13 +1812,6 @@ async function makeCard(s) {
     { const parts = [["진짜 펄 벅과 같은 길 ", false, "#aeb4dd"], [String(same), true, "#fbf236"], [" · 나만의 길 ", false, "#aeb4dd"], [String(CHAPTERS.length - same), true, "#fbf236"]];
       const ws = parts.map(([t, b]) => { font(12, b); return c.measureText(t).width; }); let x = 180 - ws.reduce((p, q) => p + q, 0) / 2;
       parts.forEach(([t, b, col], i) => { text(t, x, 410, 12, col, b); x += ws[i]; }); }
-    R(26, CH - 72, 308, 1, "#3a3a72"); // 구분선
-    // 아래: 기념관 이름과 주소, QR
-    text("부천펄벅기념관 가기 전 10분", 26, CH - 44, 12, "#f4f4fb", true);
-    const url = gameUrl().replace(/^https?:\/\//, "").replace(/\/$/, ""); font(12, false);
-    const urlLines = c.measureText(url).width <= 256 ? [url] : (() => { const cut = url.indexOf("/") + 1; return cut > 0 ? [url.slice(0, cut), url.slice(cut)] : wrapText(c, url, 256); })();
-    urlLines.slice(0, 2).forEach((ln, i) => text(ln, 26, CH - 30 + i * 13, 12, "#aeb4dd"));
-    if (qrImg.complete && qrImg.naturalWidth && gameUrl() === QR_URL) { R(290, CH - 60, 46, 46, "#ffffff"); c.drawImage(qrImg, 293, CH - 57, 40, 40); }
   } finally { g = old; }
   return cv;
 }
